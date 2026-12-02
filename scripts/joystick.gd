@@ -11,7 +11,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	var center := size * 0.5
-	var outer_radius := min(size.x, size.y) * 0.43
+	var outer_radius: float = min(size.x, size.y) * 0.43
 	draw_circle(center, outer_radius, Color(0.04, 0.08, 0.12, 0.38))
 	draw_arc(center, outer_radius, 0.0, TAU, 48, Color(0.85, 0.91, 1.0, 0.55), 3.0)
 	draw_circle(center + stick_vector * outer_radius * 0.65, outer_radius * 0.34, Color(0.72, 0.83, 0.96, 0.78))
@@ -37,7 +37,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _update_stick(pointer_position: Vector2) -> void:
 	var center := size * 0.5
-	var radius := min(size.x, size.y) * 0.43
+	var radius: float = min(size.x, size.y) * 0.43
 	var offset := pointer_position - center
 	if radius > 0.0:
 		_set_stick((offset / radius).limit_length(1.0))
