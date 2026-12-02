@@ -10,12 +10,14 @@ const MULTIPLAYER_SCRIPT = preload("res://scripts/multiplayer_client.gd")
 const REMOTE_PLAYER_SCRIPT = preload("res://scripts/remote_avatar.gd")
 
 var rng := RandomNumberGenerator.new()
+var building_variant_index := 0
 var city_materials: Dictionary = {}
 var multiplayer_client: Node
 var network_mode := false
 var remote_players: Dictionary = {}
 
 func _ready() -> void:
+	rng.randomize()
 	var menu := CanvasLayer.new()
 	menu.name = "ModeMenu"
 	menu.set_script(MODE_MENU_SCRIPT)
@@ -105,6 +107,14 @@ func _create_city_materials() -> void:
 	city_materials["glass"] = _material(Color(0.35, 0.68, 0.78), 0.12)
 	city_materials["trim"] = _material(Color(0.91, 0.88, 0.79), 0.72)
 	city_materials["accent"] = _material(Color(0.72, 0.35, 0.20), 0.72)
+	city_materials["building_accents"] = [
+		_material(Color("#b85b42"), 0.72),
+		_material(Color("#397f91"), 0.62),
+		_material(Color("#c49a52"), 0.78),
+		_material(Color("#667caa"), 0.68),
+		_material(Color("#7b956d"), 0.82),
+		_material(Color("#a56d91"), 0.72)
+	]
 	city_materials["roof"] = _material(Color(0.28, 0.31, 0.33), 0.88)
 	city_materials["leaf_light"] = _material(Color(0.24, 0.47, 0.25), 0.95)
 	city_materials["park_grass"] = _material(Color(0.22, 0.42, 0.25), 1.0)
@@ -268,10 +278,12 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var floors: int = max(1, int(dimensions.y / 3.15))
 	var columns: int = 2 if dimensions.x < 9.5 else 3
 	var front_z := -dimensions.z * 0.5 - 0.09
-	var archetype := rng.randi_range(0, 11)
+	var archetype := building_variant_index % 12
+	building_variant_index += 1
 	var style := archetype % 4
-	_add_building_archetype(body, dimensions, mat, archetype)
-	var accent: Material = city_materials["accent"] if style == 0 else city_materials["trim"]
+	var accent_palette: Array = city_materials["building_accents"]
+	var accent: Material = accent_palette[(archetype + rng.randi_range(0, 5)) % accent_palette.size()]
+	_add_building_archetype(body, dimensions, mat, archetype, accent)
 	var glass: Material = city_materials["glass"]
 	var dark_glass: Material = city_materials["window"]
 
@@ -343,14 +355,13 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	_add_detail_box(body, Vector3(dimensions.x * 0.29, roof_y + 0.42, dimensions.z * 0.25), Vector3(0.85, 0.52, 0.72), city_materials["roof"])
 
 
-func _add_building_archetype(body: Node3D, dimensions: Vector3, mat: Material, archetype: int) -> void:
+func _add_building_archetype(body: Node3D, dimensions: Vector3, mat: Material, archetype: int, accent: Material) -> void:
 	# Twelve distinct architectural silhouettes. These are deliberately low-poly
 	# and use shared materials/box meshes to keep mobile rendering lightweight.
 	var w := dimensions.x
 	var h := dimensions.y
 	var d := dimensions.z
 	var roof_y := h * 0.5
-	var accent: Material = city_materials["accent"]
 	var trim: Material = city_materials["trim"]
 	var glass: Material = city_materials["glass"]
 	var dark: Material = city_materials["roof"]
