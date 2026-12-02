@@ -14,6 +14,7 @@ var is_host := false
 var connected := false
 var _pending_join := false
 var client_id := ""
+var join_password := ""
 
 func _ready() -> void:
 	http = HTTPRequest.new()
@@ -35,12 +36,13 @@ func configure_and_start(options: Dictionary) -> void:
 		identity.set_value("identity", "client_id", client_id)
 		identity.save("user://dream_city_identity.cfg")
 	is_host = bool(options.get("create_room", false))
+	join_password = str(options.get("password", ""))
 	if server_base.is_empty():
 		emit_signal("status_changed", "آدرس سرور وارد نشده است.")
 		return
 	if is_host:
 		var headers := PackedStringArray(["Content-Type: application/json"])
-		var body := JSON.stringify({"npcsEnabled": bool(options.get("npcs_enabled", false))})
+		var body := JSON.stringify({"npcsEnabled": bool(options.get("npcs_enabled", false)), "name": str(options.get("server_name", "DREAM CITY Server")), "passwordEnabled": bool(options.get("password_enabled", false)), "password": str(options.get("password", ""))})
 		var err := http.request(server_base + "/rooms", headers, HTTPClient.METHOD_POST, body)
 		if err != OK:
 			emit_signal("status_changed", "ارتباط با سرور برقرار نشد.")
@@ -85,7 +87,7 @@ func _process(_delta: float) -> void:
 	var state := socket.get_ready_state()
 	if state == WebSocketPeer.STATE_OPEN and _pending_join:
 		_pending_join = false
-		var join_data := {"type": "join", "roomId": room_id, "name": player_name, "clientId": client_id}
+		var join_data := {"type": "join", "roomId": room_id, "name": player_name, "clientId": client_id, "password": join_password}
 		if not _host_join_token.is_empty():
 			join_data["hostToken"] = _host_join_token
 		socket.send_text(JSON.stringify(join_data))
