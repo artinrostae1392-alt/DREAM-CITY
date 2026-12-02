@@ -70,7 +70,7 @@ func _build_menu() -> void:
 	column.add_child(spacer)
 
 	_add_mode_button(column, "بازی آفلاین", "یک‌نفره با شهروندان و NPCها", "offline", Color("#187c70"))
-	_add_mode_button(column, "بازی محلی", "بازی در شبکه محلی با میزبانی یک دستگاه", "local", Color("#286ca8"))
+	_add_mode_button(column, "بازی محلی", "ورود به سرور محلی ساخته‌شده در برنامه مدیریت سرور", "local", Color("#286ca8"))
 	_add_mode_button(column, "بازی آنلاین", "ورود به سرور و بازی با دیگر بازیکنان", "online", Color("#7652a8"))
 
 	var note := Label.new()
