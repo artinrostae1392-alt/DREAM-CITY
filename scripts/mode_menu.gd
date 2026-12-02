@@ -5,6 +5,11 @@ signal mode_selected(mode: String, npcs_enabled: bool, network_options: Dictiona
 var selected_mode := "offline"
 var settings_panel: VBoxContainer
 var title_label: Label
+var browser_url_input: LineEdit
+var browser_name_input: LineEdit
+var browser_password_input: LineEdit
+var browser_list: VBoxContainer
+var browser_request: HTTPRequest
 
 func _ready() -> void:
 	_build_menu()
@@ -101,7 +106,10 @@ func _choose_mode(mode: String) -> void:
 		mode_selected.emit("offline", true, {})
 		queue_free()
 		return
-	_show_host_settings()
+	if mode == "online":
+		_show_online_browser()
+	else:
+		_show_host_settings()
 
 func _show_host_settings() -> void:
 	for child in get_children():
@@ -151,7 +159,7 @@ func _build_settings_screen() -> void:
 	col.add_child(mode_text)
 
 	var url_label := Label.new()
-	url_label.text = "آدرس سرور (محلی: IP میزبان، آنلاین: آدرس عمومی)"
+	url_label.text = "آدرس سرور (IP میزبان محلی یا آدرس سرور عمومی)"
 	url_label.add_theme_color_override("font_color", Color("#dce8f4"))
 	col.add_child(url_label)
 	var url_input := LineEdit.new()
@@ -159,6 +167,25 @@ func _build_settings_screen() -> void:
 	url_input.custom_minimum_size.y = 48
 	url_input.add_theme_font_size_override("font_size", 17)
 	col.add_child(url_input)
+
+	var server_name_label := Label.new()
+	server_name_label.text = "نام دلخواه سرور"
+	server_name_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(server_name_label)
+	var server_name_input := LineEdit.new()
+	server_name_input.text = "DREAM CITY Server"
+	server_name_input.custom_minimum_size.y = 46
+	col.add_child(server_name_input)
+
+	var password_toggle := CheckBox.new()
+	password_toggle.text = "فعال‌کردن رمز برای ورود به سرور"
+	password_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
+	col.add_child(password_toggle)
+	var password_input := LineEdit.new()
+	password_input.placeholder_text = "رمز سرور (حداقل ۴ نویسه)"
+	password_input.secret = true
+	password_input.custom_minimum_size.y = 46
+	col.add_child(password_input)
 
 	var name_label := Label.new()
 	name_label.text = "نام بازیکن"
@@ -210,7 +237,10 @@ func _build_settings_screen() -> void:
 			"player_name": name_input.text,
 			"room_id": room_input.text,
 			"create_room": create_toggle.button_pressed,
-			"npcs_enabled": npc_toggle.button_pressed
+			"npcs_enabled": npc_toggle.button_pressed,
+			"server_name": server_name_input.text,
+			"password_enabled": password_toggle.button_pressed,
+			"password": password_input.text
 		}
 		mode_selected.emit(selected_mode, npc_toggle.button_pressed, options)
 		queue_free()
@@ -225,3 +255,162 @@ func _build_settings_screen() -> void:
 		_build_menu()
 	)
 	col.add_child(back)
+
+func _show_online_browser() -> void:
+	for child in get_children():
+		child.queue_free()
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	var bg := ColorRect.new()
+	bg.color = Color("#0b1424")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(820, 620)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#14243a")
+	style.set_corner_radius_all(24)
+	style.set_border_width_all(2)
+	style.border_color = Color("#31506b")
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	panel.add_child(margin)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	margin.add_child(col)
+	var heading := Label.new()
+	heading.text = "سرورهای آنلاین DREAM CITY"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 28)
+	heading.add_theme_color_override("font_color", Color.WHITE)
+	col.add_child(heading)
+	var url_label := Label.new()
+	url_label.text = "آدرس فهرست سرورها"
+	url_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(url_label)
+	browser_url_input = LineEdit.new()
+	browser_url_input.placeholder_text = "https://your-dream-city-server.example"
+	browser_url_input.custom_minimum_size.y = 44
+	col.add_child(browser_url_input)
+	var name_label := Label.new()
+	name_label.text = "نام بازیکن"
+	name_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(name_label)
+	browser_name_input = LineEdit.new()
+	browser_name_input.text = "Player"
+	browser_name_input.custom_minimum_size.y = 42
+	col.add_child(browser_name_input)
+	var pass_label := Label.new()
+	pass_label.text = "رمز سرور (اگر سرور قفل است)"
+	pass_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(pass_label)
+	browser_password_input = LineEdit.new()
+	browser_password_input.secret = true
+	browser_password_input.placeholder_text = "رمز ورود"
+	browser_password_input.custom_minimum_size.y = 42
+	col.add_child(browser_password_input)
+	var actions := HBoxContainer.new()
+	col.add_child(actions)
+	var refresh := Button.new()
+	refresh.text = "به‌روزرسانی فهرست"
+	refresh.custom_minimum_size.y = 48
+	refresh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	refresh.pressed.connect(_refresh_public_servers)
+	actions.add_child(refresh)
+	var create := Button.new()
+	create.text = "ساخت سرور من"
+	create.custom_minimum_size.y = 48
+	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	create.pressed.connect(_show_host_settings)
+	actions.add_child(create)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(scroll)
+	browser_list = VBoxContainer.new()
+	browser_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(browser_list)
+	var hint := Label.new()
+	hint.text = "سرورهای ثبت‌شده روی همین آدرس برای همه بازیکنان فهرست می‌شوند."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color", Color("#9fb5c9"))
+	col.add_child(hint)
+	var back := Button.new()
+	back.text = "بازگشت"
+	back.custom_minimum_size.y = 42
+	back.pressed.connect(func():
+		for child in get_children():
+			child.queue_free()
+		_build_menu()
+	)
+	col.add_child(back)
+	browser_request = HTTPRequest.new()
+	add_child(browser_request)
+	browser_request.request_completed.connect(_on_public_servers_loaded)
+
+func _refresh_public_servers() -> void:
+	if browser_url_input == null or browser_list == null:
+		return
+	for child in browser_list.get_children():
+		child.queue_free()
+	var base := browser_url_input.text.strip_edges().trim_suffix("/")
+	if base.is_empty():
+		_add_browser_message("ابتدا آدرس سرور را وارد کن.")
+		return
+	_add_browser_message("در حال دریافت فهرست سرورها...")
+	var err := browser_request.request(base + "/rooms")
+	if err != OK:
+		_add_browser_message("درخواست فهرست ارسال نشد؛ آدرس را بررسی کن.")
+
+func _on_public_servers_loaded(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	for child in browser_list.get_children():
+		child.queue_free()
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_add_browser_message("دریافت فهرست ناموفق بود. آدرس سرور یا اتصال را بررسی کن.")
+		return
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Dictionary or not parsed.get("ok", false):
+		_add_browser_message("پاسخ فهرست سرورها معتبر نیست.")
+		return
+	var servers: Array = parsed.get("servers", [])
+	if servers.is_empty():
+		_add_browser_message("هنوز سروری در این فهرست ساخته نشده است.")
+		return
+	for entry in servers:
+		if not entry is Dictionary:
+			continue
+		var server_info: Dictionary = entry
+		var protected := "🔒 رمزدار" if server_info.get("passwordProtected", false) else "عمومی"
+		var button := Button.new()
+		button.custom_minimum_size.y = 66
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text = "%s  ·  %s  ·  %d بازیکن" % [str(server_info.get("name", "DREAM CITY")), protected, int(server_info.get("playerCount", 0))]
+		button.pressed.connect(func(): _join_public_server(server_info))
+		browser_list.add_child(button)
+
+func _join_public_server(server_info: Dictionary) -> void:
+	var options := {
+		"server_url": browser_url_input.text.strip_edges().trim_suffix("/"),
+		"player_name": browser_name_input.text.strip_edges(),
+		"room_id": str(server_info.get("id", "")),
+		"create_room": false,
+		"password": browser_password_input.text
+	}
+	mode_selected.emit("online", false, options)
+	queue_free()
+
+func _add_browser_message(message: String) -> void:
+	var label := Label.new()
+	label.text = message
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", Color("#a9bed1"))
+	browser_list.add_child(label)
