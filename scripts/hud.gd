@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+signal appearance_requested
+
 const JOYSTICK_SCRIPT = preload("res://scripts/joystick.gd")
 
 func _ready() -> void:
@@ -14,6 +16,17 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	root.add_child(title)
+	var appearance_button := Button.new()
+	appearance_button.text = "تغییر ظاهر"
+	appearance_button.anchor_left = 1.0
+	appearance_button.anchor_right = 1.0
+	appearance_button.offset_left = -174
+	appearance_button.offset_right = -24
+	appearance_button.offset_top = 20
+	appearance_button.offset_bottom = 66
+	appearance_button.add_theme_font_size_override("font_size", 16)
+	appearance_button.pressed.connect(func(): appearance_requested.emit())
+	root.add_child(appearance_button)
 
 	var hint := Label.new()
 	hint.text = "حرکت: جوی‌استیک  •  پرش: دکمه سمت راست"
