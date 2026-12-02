@@ -14,6 +14,8 @@ func _ready() -> void:
 	_create_city_blocks()
 	_create_street_trees()
 	_create_street_lights()
+	_create_crosswalks()
+	_create_street_furniture()
 	_create_player()
 	_create_hud()
 
@@ -75,11 +77,17 @@ func _create_ground_and_roads() -> void:
 		_add_box("Sidewalk_Z_E_%d" % grid, Vector3(lane - 6.2, 0.08, 0), Vector3(2.4, 0.22, 220), city_materials["sidewalk"])
 		_add_box("Sidewalk_Z_W_%d" % grid, Vector3(lane + 6.2, 0.08, 0), Vector3(2.4, 0.22, 220), city_materials["sidewalk"])
 
-	# Dashed road markings on the main avenues.
-	for x in range(-100, 101, 12):
-		_add_box("LaneMark_X", Vector3(float(x), 0.07, 0), Vector3(5.0, 0.025, 0.22), city_materials["line"])
-	for z in range(-100, 101, 12):
-		_add_box("LaneMark_Z", Vector3(0, 0.075, float(z)), Vector3(0.22, 0.025, 5.0), city_materials["line"])
+	# Dashed lane markings repeated on every avenue.
+	for road_index in range(-2, 3):
+		var road_pos := float(road_index) * 40.0
+		for along in range(-104, 105, 12):
+			_add_box("LaneMark_X", Vector3(float(along), 0.075, road_pos), Vector3(5.0, 0.025, 0.16), city_materials["line"])
+			_add_box("LaneMark_Z", Vector3(road_pos, 0.075, float(along)), Vector3(0.16, 0.025, 5.0), city_materials["line"])
+		# Edge lines make the road width read clearly.
+		_add_box("RoadEdge_X_A", Vector3(0, 0.07, road_pos - 4.65), Vector3(220, 0.025, 0.12), city_materials["trim"])
+		_add_box("RoadEdge_X_B", Vector3(0, 0.07, road_pos + 4.65), Vector3(220, 0.025, 0.12), city_materials["trim"])
+		_add_box("RoadEdge_Z_A", Vector3(road_pos - 4.65, 0.07, 0), Vector3(0.12, 0.025, 220), city_materials["trim"])
+		_add_box("RoadEdge_Z_B", Vector3(road_pos + 4.65, 0.07, 0), Vector3(0.12, 0.025, 220), city_materials["trim"])
 
 func _create_city_blocks() -> void:
 	var block_centers := [-60.0, -20.0, 20.0, 60.0]
@@ -166,10 +174,10 @@ func _create_street_trees() -> void:
 			var along := float(point) * 18.0
 			if abs(along) < 12.0:
 				continue
-			_add_tree(Vector3(along, 0.0, road_pos - 8.0))
-			_add_tree(Vector3(along, 0.0, road_pos + 8.0))
-			_add_tree(Vector3(road_pos - 8.0, 0.0, along))
-			_add_tree(Vector3(road_pos + 8.0, 0.0, along))
+			_add_tree(Vector3(along, 0.0, road_pos - 6.2))
+			_add_tree(Vector3(along, 0.0, road_pos + 6.2))
+			_add_tree(Vector3(road_pos - 6.2, 0.0, along))
+			_add_tree(Vector3(road_pos + 6.2, 0.0, along))
 
 func _add_tree(pos: Vector3) -> void:
 	var tree := Node3D.new()
@@ -211,6 +219,61 @@ func _add_tree(pos: Vector3) -> void:
 	planter.material_override = city_materials["sidewalk"]
 	planter.position.y = 0.08
 	tree.add_child(planter)
+
+func _create_crosswalks() -> void:
+	var white := _material(Color(0.96, 0.95, 0.88), 0.82)
+	for x_index in range(-2, 3):
+		for z_index in range(-2, 3):
+			var cx := float(x_index) * 40.0
+			var cz := float(z_index) * 40.0
+			# Four zebra crossings around each junction.
+			for side in [-1.0, 1.0]:
+				for stripe in range(7):
+					var offset := (float(stripe) - 3.0) * 0.95
+					_add_box("ZebraCrossing", Vector3(cx + offset, 0.085, cz + side * 7.5), Vector3(0.58, 0.035, 4.2), white)
+					_add_box("ZebraCrossing", Vector3(cx + side * 7.5, 0.085, cz + offset), Vector3(4.2, 0.035, 0.58), white)
+			# Tactile paving pads at the sidewalk edges.
+			for side in [-1.0, 1.0]:
+				_add_box("TactilePaving", Vector3(cx + side * 6.2, 0.205, cz + 7.0), Vector3(1.7, 0.025, 0.65), city_materials["accent"])
+				_add_box("TactilePaving", Vector3(cx + 7.0, 0.205, cz + side * 6.2), Vector3(0.65, 0.025, 1.7), city_materials["accent"])
+
+func _create_street_furniture() -> void:
+	for road_index in range(-2, 3):
+		var road_pos := float(road_index) * 40.0
+		for point in range(-2, 3):
+			var along := float(point) * 40.0 + 20.0
+			if abs(along) > 85.0:
+				continue
+			_add_bench(Vector3(along, 0.0, road_pos + 6.2), 0.0)
+			if point % 2 == 0:
+				_add_bus_stop(Vector3(along + 8.0, 0.0, road_pos - 6.2), 0.0)
+
+func _add_bench(pos: Vector3, yaw: float) -> void:
+	var bench := Node3D.new()
+	bench.position = pos
+	bench.rotation.y = yaw
+	add_child(bench)
+	var wood := _material(Color(0.48, 0.27, 0.14), 0.82)
+	var metal := city_materials["lamp"]
+	_add_detail_box(bench, Vector3(0, 0.52, 0), Vector3(1.8, 0.14, 0.48), wood)
+	_add_detail_box(bench, Vector3(0, 0.92, 0.20), Vector3(1.8, 0.72, 0.12), wood)
+	for side in [-1.0, 1.0]:
+		_add_detail_box(bench, Vector3(side * 0.68, 0.25, 0), Vector3(0.12, 0.5, 0.12), metal)
+
+func _add_bus_stop(pos: Vector3, yaw: float) -> void:
+	var stop := Node3D.new()
+	stop.position = pos
+	stop.rotation.y = yaw
+	add_child(stop)
+	var frame := city_materials["lamp"]
+	var glass := city_materials["glass"]
+	var roof := city_materials["accent"]
+	_add_detail_box(stop, Vector3(0, 2.15, 0), Vector3(3.0, 0.16, 1.55), roof)
+	_add_detail_box(stop, Vector3(-1.38, 1.05, 0), Vector3(0.10, 2.1, 1.45), frame)
+	_add_detail_box(stop, Vector3(1.38, 1.05, 0), Vector3(0.10, 2.1, 1.45), frame)
+	_add_detail_box(stop, Vector3(0, 1.05, 0.70), Vector3(2.7, 2.0, 0.06), glass)
+	_add_detail_box(stop, Vector3(0, 0.50, -0.12), Vector3(1.9, 0.12, 0.42), city_materials["trim"])
+	_add_detail_box(stop, Vector3(0, 2.28, 0.78), Vector3(1.1, 0.34, 0.10), roof)
 
 func _create_street_lights() -> void:
 	for road_index in range(-2, 3):
