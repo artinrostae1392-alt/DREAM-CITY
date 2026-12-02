@@ -210,7 +210,7 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 
-	var floors := max(1, int(dimensions.y / 3.1))
+	var floors: int = max(1, int(dimensions.y / 3.1))
 	var columns := 2 if dimensions.x < 9.5 else 3
 	var front_z := -dimensions.z * 0.5 - 0.075
 
@@ -224,7 +224,7 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 		var y := -dimensions.y * 0.5 + 2.0 + float(floor_index) * 3.0
 		for column in range(columns):
 			var x := (float(column) - float(columns - 1) * 0.5) * (dimensions.x / float(columns))
-			var window_width := min(1.65, dimensions.x / float(columns) * 0.55)
+			var window_width: float = min(1.65, dimensions.x / float(columns) * 0.55)
 			_add_detail_box(body, Vector3(x, y, front_z), Vector3(window_width + 0.18, 1.55, 0.13), city_materials["trim"])
 			_add_detail_box(body, Vector3(x, y, front_z - 0.085), Vector3(window_width, 1.34, 0.08), city_materials["glass"])
 			_add_detail_box(body, Vector3(x, y - 0.78, front_z - 0.12), Vector3(window_width + 0.24, 0.10, 0.24), city_materials["trim"])
@@ -336,7 +336,7 @@ func _add_bench(pos: Vector3, yaw: float) -> void:
 	bench.rotation.y = yaw
 	add_child(bench)
 	var wood := _material(Color(0.48, 0.27, 0.14), 0.82)
-	var metal := city_materials["lamp"]
+	var metal: StandardMaterial3D = city_materials["lamp"]
 	_add_detail_box(bench, Vector3(0, 0.52, 0), Vector3(1.8, 0.14, 0.48), wood)
 	_add_detail_box(bench, Vector3(0, 0.92, 0.20), Vector3(1.8, 0.72, 0.12), wood)
 	for side in [-1.0, 1.0]:
@@ -347,9 +347,9 @@ func _add_bus_stop(pos: Vector3, yaw: float) -> void:
 	stop.position = pos
 	stop.rotation.y = yaw
 	add_child(stop)
-	var frame := city_materials["lamp"]
-	var glass := city_materials["glass"]
-	var roof := city_materials["accent"]
+	var frame: StandardMaterial3D = city_materials["lamp"]
+	var glass: StandardMaterial3D = city_materials["glass"]
+	var roof: StandardMaterial3D = city_materials["accent"]
 	_add_detail_box(stop, Vector3(0, 2.15, 0), Vector3(3.0, 0.16, 1.55), roof)
 	_add_detail_box(stop, Vector3(-1.38, 1.05, 0), Vector3(0.10, 2.1, 1.45), frame)
 	_add_detail_box(stop, Vector3(1.38, 1.05, 0), Vector3(0.10, 2.1, 1.45), frame)
