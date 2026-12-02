@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-signal mode_selected(mode: String, npcs_enabled: bool)
+signal mode_selected(mode: String, npcs_enabled: bool, network_options: Dictionary)
 
 var selected_mode := "offline"
 var settings_panel: VBoxContainer
@@ -98,7 +98,7 @@ func _add_mode_button(parent: VBoxContainer, title: String, description: String,
 func _choose_mode(mode: String) -> void:
 	selected_mode = mode
 	if mode == "offline":
-		mode_selected.emit("offline", true)
+		mode_selected.emit("offline", true, {})
 		queue_free()
 		return
 	_show_host_settings()
@@ -120,7 +120,7 @@ func _build_settings_screen() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 430)
+	panel.custom_minimum_size = Vector2(760, 600)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#14243a")
 	style.set_corner_radius_all(26)
@@ -128,51 +128,97 @@ func _build_settings_screen() -> void:
 	style.border_color = Color("#31506b")
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 22)
-	panel.add_child(col)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 13)
+	col.add_theme_constant_override("margin_left", 24)
+	col.add_theme_constant_override("margin_right", 24)
+	scroll.add_child(col)
 	var heading := Label.new()
-	heading.text = "تنظیمات میزبانی"
+	heading.text = "تنظیمات اتصال و میزبانی"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 30)
+	heading.add_theme_font_size_override("font_size", 28)
 	heading.add_theme_color_override("font_color", Color.WHITE)
 	col.add_child(heading)
 	var mode_text := Label.new()
 	mode_text.text = "حالت محلی" if selected_mode == "local" else "حالت آنلاین"
 	mode_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mode_text.add_theme_font_size_override("font_size", 21)
+	mode_text.add_theme_font_size_override("font_size", 20)
 	mode_text.add_theme_color_override("font_color", Color("#9fc1db"))
 	col.add_child(mode_text)
+
+	var url_label := Label.new()
+	url_label.text = "آدرس سرور (محلی: IP میزبان، آنلاین: آدرس عمومی)"
+	url_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(url_label)
+	var url_input := LineEdit.new()
+	url_input.placeholder_text = "مثلاً http://192.168.1.10:8080"
+	url_input.custom_minimum_size.y = 48
+	url_input.add_theme_font_size_override("font_size", 17)
+	col.add_child(url_input)
+
+	var name_label := Label.new()
+	name_label.text = "نام بازیکن"
+	name_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(name_label)
+	var name_input := LineEdit.new()
+	name_input.text = "Player"
+	name_input.custom_minimum_size.y = 46
+	col.add_child(name_input)
+
+	var room_label := Label.new()
+	room_label.text = "کد اتاق (برای پیوستن)"
+	room_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(room_label)
+	var room_input := LineEdit.new()
+	room_input.placeholder_text = "کد اتاق را وارد کن؛ برای ساخت اتاق خالی بگذار"
+	room_input.custom_minimum_size.y = 46
+	col.add_child(room_input)
+
+	var create_toggle := CheckBox.new()
+	create_toggle.text = "ساخت اتاق جدید (خاموش = پیوستن به اتاق)"
+	create_toggle.button_pressed = true
+	create_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
+	col.add_child(create_toggle)
 	var npc_toggle := CheckBox.new()
 	npc_toggle.text = "فعال بودن NPCها در این اتاق"
 	npc_toggle.button_pressed = false
-	npc_toggle.add_theme_font_size_override("font_size", 20)
 	npc_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
 	col.add_child(npc_toggle)
 	var help := Label.new()
-	help.text = "فقط میزبان می‌تواند این گزینه را برای همه بازیکنان تعیین کند."
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.add_theme_font_size_override("font_size", 16)
+	help.text = "NPCها فقط با انتخاب میزبان فعال می‌شوند. در حالت آنلاین، آدرس سرور عمومی باید قبلاً راه‌اندازی شده باشد."
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.add_theme_font_size_override("font_size", 15)
 	help.add_theme_color_override("font_color", Color("#a9bed1"))
 	col.add_child(help)
+
 	var start := Button.new()
-	start.text = "تأیید و ادامه"
-	start.custom_minimum_size.y = 62
-	start.add_theme_font_size_override("font_size", 22)
+	start.text = "اتصال و ادامه"
+	start.custom_minimum_size.y = 58
+	start.add_theme_font_size_override("font_size", 21)
 	start.add_theme_color_override("font_color", Color.WHITE)
 	var start_style := StyleBoxFlat.new()
 	start_style.bg_color = Color("#16856e")
 	start_style.set_corner_radius_all(14)
 	start.add_theme_stylebox_override("normal", start_style)
 	start.pressed.connect(func():
-		mode_selected.emit(selected_mode, npc_toggle.button_pressed)
+		var options := {
+			"server_url": url_input.text,
+			"player_name": name_input.text,
+			"room_id": room_input.text,
+			"create_room": create_toggle.button_pressed,
+			"npcs_enabled": npc_toggle.button_pressed
+		}
+		mode_selected.emit(selected_mode, npc_toggle.button_pressed, options)
 		queue_free()
 	)
 	col.add_child(start)
 	var back := Button.new()
 	back.text = "بازگشت"
-	back.custom_minimum_size.y = 48
-	back.add_theme_font_size_override("font_size", 18)
+	back.custom_minimum_size.y = 46
 	back.pressed.connect(func():
 		for child in root.get_children():
 			child.queue_free()
