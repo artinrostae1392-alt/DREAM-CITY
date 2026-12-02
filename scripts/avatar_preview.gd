@@ -115,21 +115,28 @@ func apply_appearance(skin: Color, hair: Color, outfit: Color, hair_style: int, 
 	mouth.height = 0.025
 	_part(mouth, Vector3(0, 1.74, -0.285), _mat(Color("#8d514b")), Vector3(1.0, 0.55, 0.5))
 
-	# Hair cap and selectable silhouettes
+	# Soft fringe and selectable hair silhouettes.
+	var fringe := SphereMesh.new()
+	fringe.radius = 0.115
+	fringe.height = 0.16
+	if hair_style == 0:
+		for i in range(3):
+			_part(fringe, Vector3((float(i) - 1.0) * 0.15, 2.035, -0.245), hair_mat, Vector3(1.0, 0.72, 0.82))
 	var hair_cap := SphereMesh.new()
 	hair_cap.radius = 0.34
 	hair_cap.height = 0.35
 	_part(hair_cap, Vector3(0, 2.08, 0), hair_mat, Vector3(1.0, 0.72, 1.0))
 	if hair_style == 1:
-		for i in range(5):
+		for i in range(9):
 			var curl := SphereMesh.new()
 			curl.radius = 0.12
 			curl.height = 0.15
-			var angle := float(i) * TAU / 5.0
-			_part(curl, Vector3(cos(angle) * 0.25, 2.12, sin(angle) * 0.18), hair_mat)
+			var angle := float(i) * TAU / 9.0
+			_part(curl, Vector3(cos(angle) * 0.25, 2.12 + sin(angle * 2.0) * 0.035, sin(angle) * 0.22), hair_mat, Vector3(1.0, 1.08, 0.92))
 	elif hair_style == 2:
 		var side_hair := CapsuleMesh.new()
 		side_hair.radius = 0.10
-		side_hair.height = 0.62
+		side_hair.height = 0.72
 		_part(side_hair, Vector3(-0.25, 1.78, 0), hair_mat)
 		_part(side_hair, Vector3(0.25, 1.78, 0), hair_mat)
+		_part(fringe, Vector3(0, 2.035, -0.245), hair_mat, Vector3(1.4, 0.72, 0.82))
