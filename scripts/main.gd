@@ -13,6 +13,7 @@ func _ready() -> void:
 	_create_city_materials()
 	_create_ground_and_roads()
 	_create_city_blocks()
+	_create_parked_cars()
 	_create_street_trees()
 	_create_street_lights()
 	_create_crosswalks()
@@ -263,6 +264,70 @@ func _add_detail_box(parent: Node3D, pos: Vector3, dimensions: Vector3, mat: Mat
 	detail.material_override = mat
 	detail.position = pos
 	parent.add_child(detail)
+
+
+func _create_parked_cars() -> void:
+	# A few detailed parked vehicles give the streets a lived-in city-RP feel.
+	var paint_colors := [
+		_material(Color("#d64f42"), 0.32),
+		_material(Color("#286b9c"), 0.30),
+		_material(Color("#e1e2df"), 0.28),
+		_material(Color("#d5a33d"), 0.34),
+		_material(Color("#38434f"), 0.30),
+		_material(Color("#4b8a69"), 0.34)
+	]
+	var placements := [
+		[ -72.0, -40.0, 0.0 ], [ -24.0, -40.0, PI ],
+		[ 32.0, 0.0, 0.0 ], [ 76.0, 0.0, PI ],
+		[ -72.0, 40.0, 0.0 ], [ 28.0, 40.0, PI ],
+		[ -40.0, -72.0, PI * 0.5 ], [ 0.0, -72.0, -PI * 0.5 ],
+		[ 40.0, -32.0, PI * 0.5 ], [ 80.0, 32.0, -PI * 0.5 ],
+		[ -80.0, 72.0, PI * 0.5 ], [ 0.0, 80.0, -PI * 0.5 ]
+	]
+	for i in range(placements.size()):
+		var p: Array = placements[i]
+		_add_city_car(Vector3(float(p[0]), 0.0, float(p[1])), float(p[2]), paint_colors[i % paint_colors.size()])
+
+func _add_city_car(pos: Vector3, yaw: float, paint: Material) -> void:
+	var car := Node3D.new()
+	car.position = pos
+	car.rotation.y = yaw
+	add_child(car)
+	var glass := _material(Color("#8ec5d5"), 0.18)
+	var dark := _material(Color("#202a35"), 0.55)
+	var chrome := _material(Color("#c6d0d2"), 0.28)
+	var lamp_mat := _material(Color("#fff0c8"), 0.22)
+	_add_detail_box(car, Vector3(0, 0.62, 0), Vector3(3.55, 0.62, 1.62), paint)
+	_add_detail_box(car, Vector3(0, 1.05, 0.12), Vector3(1.95, 0.68, 1.38), paint)
+	_add_detail_box(car, Vector3(0, 1.10, -0.02), Vector3(1.72, 0.48, 1.30), glass)
+	_add_detail_box(car, Vector3(0, 0.34, -0.82), Vector3(2.85, 0.12, 0.10), chrome)
+	_add_detail_box(car, Vector3(0, 0.36, 0.82), Vector3(2.85, 0.12, 0.10), dark)
+	for side in [-1.0, 1.0]:
+		for axle in [-1.05, 1.05]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.34
+			wheel_mesh.bottom_radius = 0.34
+			wheel_mesh.height = 0.20
+			wheel.mesh = wheel_mesh
+			wheel.material_override = dark
+			wheel.position = Vector3(axle, 0.37, side * 0.82)
+			wheel.rotation.x = PI * 0.5
+			car.add_child(wheel)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.15
+			hub_mesh.bottom_radius = 0.15
+			hub_mesh.height = 0.215
+			hub.mesh = hub_mesh
+			hub.material_override = chrome
+			hub.position = wheel.position
+			hub.rotation.x = PI * 0.5
+			car.add_child(hub)
+	for side in [-1.0, 1.0]:
+		_add_detail_box(car, Vector3(side * 1.28, 0.68, -0.83), Vector3(0.52, 0.22, 0.06), lamp_mat)
+		_add_detail_box(car, Vector3(side * 1.28, 0.66, 0.83), Vector3(0.52, 0.20, 0.06), _material(Color("#c94a3f")))
+	_add_detail_box(car, Vector3(0, 0.32, 0), Vector3(2.7, 0.10, 1.35), dark)
 
 func _create_street_trees() -> void:
 	for road_index in range(-2, 3):
