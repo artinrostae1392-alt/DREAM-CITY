@@ -42,7 +42,7 @@ func configure_and_start(options: Dictionary) -> void:
 		return
 	if is_host:
 		var headers := PackedStringArray(["Content-Type: application/json"])
-		var body := JSON.stringify({"npcsEnabled": bool(options.get("npcs_enabled", false)), "name": str(options.get("server_name", "DREAM CITY Server")), "passwordEnabled": bool(options.get("password_enabled", false)), "password": str(options.get("password", ""))})
+		var body := JSON.stringify({"npcsEnabled": bool(options.get("npcs_enabled", false)), "name": str(options.get("server_name", "DREAM CITY Server")), "passwordEnabled": bool(options.get("password_enabled", false)), "password": str(options.get("password", "")), "visibility": str(options.get("visibility", "online")), "saveName": str(options.get("save_name", "Default"))})
 		var err := http.request(server_base + "/rooms", headers, HTTPClient.METHOD_POST, body)
 		if err != OK:
 			emit_signal("status_changed", "ارتباط با سرور برقرار نشد.")
