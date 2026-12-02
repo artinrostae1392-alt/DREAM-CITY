@@ -3,12 +3,26 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
 const CREATOR_SCRIPT = preload("res://scripts/character_creator.gd")
+const MODE_MENU_SCRIPT = preload("res://scripts/mode_menu.gd")
+const SAVE_MANAGER_SCRIPT = preload("res://scripts/save_manager.gd")
+const NPC_SCRIPT = preload("res://scripts/ambient_npc.gd")
 
 var rng := RandomNumberGenerator.new()
 var city_materials: Dictionary = {}
 
 func _ready() -> void:
-	rng.seed = 42026
+	var menu := CanvasLayer.new()
+	menu.name = "ModeMenu"
+	menu.set_script(MODE_MENU_SCRIPT)
+	menu.mode_selected.connect(_on_mode_selected)
+	add_child(menu)
+
+func _on_mode_selected(mode: String, npcs_enabled: bool) -> void:
+	var saves := Node.new()
+	saves.name = "SaveManager"
+	saves.set_script(SAVE_MANAGER_SCRIPT)
+	add_child(saves)
+	saves.begin_mode(mode)
 	_create_environment()
 	_create_city_materials()
 	_create_ground_and_roads()
@@ -18,9 +32,31 @@ func _ready() -> void:
 	_create_street_lights()
 	_create_crosswalks()
 	_create_street_furniture()
+	if npcs_enabled:
+		_create_pedestrians()
 	_create_player()
 	_create_hud()
-	_create_character_creator()
+
+func _create_pedestrians() -> void:
+	var routes := [
+		[Vector3(-86, 0.0, -6.0), Vector3(-62, 0.0, -6.0)],
+		[Vector3(-38, 0.0, 6.0), Vector3(-12, 0.0, 6.0)],
+		[Vector3(14, 0.0, -6.0), Vector3(36, 0.0, -6.0)],
+		[Vector3(48, 0.0, 6.0), Vector3(78, 0.0, 6.0)],
+		[Vector3(-6, 0.0, -86), Vector3(-6, 0.0, -60)],
+		[Vector3(6, 0.0, -34), Vector3(6, 0.0, -10)],
+		[Vector3(-6, 0.0, 18), Vector3(-6, 0.0, 42)],
+		[Vector3(6, 0.0, 54), Vector3(6, 0.0, 82)],
+		[Vector3(-68, 0.0, -60), Vector3(-52, 0.0, -60)],
+		[Vector3(52, 0.0, 60), Vector3(68, 0.0, 60)]
+	]
+	for route in routes:
+		var person := Node3D.new()
+		person.set_script(NPC_SCRIPT)
+		person.route_start = route[0]
+		person.route_end = route[1]
+		person.global_position = route[0]
+		add_child(person)
 
 func _create_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -529,6 +565,9 @@ func _create_player() -> void:
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(0, 1.2, 12)
+	var saves := get_node_or_null("SaveManager")
+	if saves != null:
+		player.position = saves.load_player_position(player.position)
 	add_child(player)
 
 func _create_hud() -> void:
