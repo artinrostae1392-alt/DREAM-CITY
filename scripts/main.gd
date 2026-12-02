@@ -92,11 +92,25 @@ func _create_pedestrians() -> void:
 func _create_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.52, 0.72, 0.88)
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#27618f")
+	sky_material.sky_horizon_color = Color("#a9d5e8")
+	sky_material.ground_bottom_color = Color("#263b38")
+	sky_material.ground_horizon_color = Color("#819b91")
+	sky_material.sun_angle_max = 18.0
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.05
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#a9c8d6")
+	environment.fog_density = 0.0018
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
-	environment.ambient_light_energy = 0.8
+	environment.ambient_light_energy = 0.95
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world.environment = environment
 	add_child(world)
 
@@ -349,7 +363,7 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material, yaw: float 
 
 	# Side windows make the buildings look finished from more than one street angle.
 	for side in [-1.0, 1.0]:
-		var side_x := side * (dimensions.x * 0.5 + 0.045)
+		var side_x: float = side * (dimensions.x * 0.5 + 0.045)
 		for floor_index in range(1, floors):
 			var y := -dimensions.y * 0.5 + 2.05 + float(floor_index) * 3.05
 			for side_column in range(2):
@@ -516,9 +530,9 @@ func _add_tree(pos: Vector3) -> void:
 	var tree := Node3D.new()
 	tree.position = pos
 	add_child(tree)
-	var bark := city_materials["trunk"]
-	var leaf_dark := city_materials["leaf"]
-	var leaf_light := city_materials["leaf_light"]
+	var bark: Material = city_materials["trunk"]
+	var leaf_dark: Material = city_materials["leaf"]
+	var leaf_light: Material = city_materials["leaf_light"]
 	# Tapered trunk with visible branching.
 	_add_detail_cylinder(tree, Vector3(0, 1.45, 0), 0.12, 0.27, 2.9, bark)
 	_add_detail_cylinder(tree, Vector3(-0.35, 2.55, 0), 0.055, 0.11, 1.45, bark, Vector3(0, 0, -0.55))
