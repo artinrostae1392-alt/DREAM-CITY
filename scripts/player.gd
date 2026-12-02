@@ -244,19 +244,29 @@ func _create_character() -> void:
 	hair_cap.radius = 0.34
 	hair_cap.height = 0.35
 	_add_part(head_pivot, hair_cap, Vector3(0, 0.20, 0), hair_mat, Vector3(1, 0.72, 1))
-	if hair_style == 1:
-		for i in range(5):
+	if hair_style == 0:
+		for i in range(3):
+			var fringe := SphereMesh.new()
+			fringe.radius = 0.105
+			fringe.height = 0.15
+			_add_part(head_pivot, fringe, Vector3((float(i) - 1.0) * 0.15, 0.12, -0.25), hair_mat)
+	elif hair_style == 1:
+		for i in range(9):
 			var curl := SphereMesh.new()
 			curl.radius = 0.12
 			curl.height = 0.15
-			var angle := float(i) * TAU / 5.0
-			_add_part(head_pivot, curl, Vector3(cos(angle) * 0.25, 0.24, sin(angle) * 0.18), hair_mat)
+			var angle := float(i) * TAU / 9.0
+			_add_part(head_pivot, curl, Vector3(cos(angle) * 0.25, 0.24 + sin(angle * 2.0) * 0.035, sin(angle) * 0.22), hair_mat)
 	elif hair_style == 2:
 		var side_hair := CapsuleMesh.new()
 		side_hair.radius = 0.10
 		side_hair.height = 0.62
 		_add_part(head_pivot, side_hair, Vector3(-0.25, -0.10, 0), hair_mat)
 		_add_part(head_pivot, side_hair, Vector3(0.25, -0.10, 0), hair_mat)
+		var fringe := SphereMesh.new()
+		fringe.radius = 0.13
+		fringe.height = 0.16
+		_add_part(head_pivot, fringe, Vector3(0, 0.12, -0.25), hair_mat)
 
 	# Legs pivot at hips; knees and feet add a little extra articulation.
 	left_leg_pivot = _make_limb_pivot(visual_root, Vector3(-0.18, 0.64, 0))
