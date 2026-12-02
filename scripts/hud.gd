@@ -4,6 +4,11 @@ signal appearance_requested
 
 var wallet_label: Label
 var dealership_panel: PanelContainer
+var job_status: Label
+var job_button: Button
+var delivery_active := false
+var delivery_target := Vector3(42.0, 0.0, -36.0)
+var delivery_marker: Label3D
 
 const JOYSTICK_SCRIPT = preload("res://scripts/joystick.gd")
 
@@ -48,6 +53,24 @@ func _ready() -> void:
 	wallet_label.add_theme_color_override("font_color", Color("#ffe08a"))
 	root.add_child(wallet_label)
 	_refresh_wallet()
+
+	job_button = Button.new()
+	job_button.text = "شغل پیک"
+	job_button.anchor_left = 1.0
+	job_button.anchor_right = 1.0
+	job_button.offset_left = -174
+	job_button.offset_right = -24
+	job_button.offset_top = 132
+	job_button.offset_bottom = 178
+	job_button.pressed.connect(_start_or_collect_delivery)
+	root.add_child(job_button)
+
+	job_status = Label.new()
+	job_status.position = Vector2(24, 278)
+	job_status.add_theme_font_size_override("font_size", 17)
+	job_status.add_theme_color_override("font_color", Color("#bce8ff"))
+	root.add_child(job_status)
+	_update_job_status()
 
 	var minimap := MiniMap.new()
 	minimap.name = "MiniMap"
@@ -153,6 +176,8 @@ class MiniMap extends Control:
 
 func _process(_delta: float) -> void:
 	_refresh_wallet()
+	if delivery_active:
+		_update_job_status()
 
 func _refresh_wallet() -> void:
 	if not is_instance_valid(wallet_label):
@@ -233,3 +258,48 @@ func _open_dealership() -> void:
 			dealership_panel.queue_free()
 	)
 	content.add_child(close)
+
+
+func _start_or_collect_delivery() -> void:
+	var player := get_parent().get_node_or_null("Player") as Node3D
+	if player == null:
+		return
+	if not delivery_active:
+		delivery_active = true
+		if not is_instance_valid(delivery_marker):
+			delivery_marker = Label3D.new()
+			delivery_marker.text = "مقصد تحویل"
+			delivery_marker.font_size = 48
+			delivery_marker.modulate = Color("#ffe28a")
+			delivery_marker.outline_size = 10
+			delivery_marker.position = delivery_target + Vector3(0, 2.8, 0)
+			get_parent().add_child(delivery_marker)
+		job_button.text = "تحویل سفارش"
+		_update_job_status()
+		return
+	var distance := Vector2(player.global_position.x - delivery_target.x, player.global_position.z - delivery_target.z).length()
+	if distance <= 4.0:
+		var saves := get_parent().get_node_or_null("SaveManager")
+		if saves != null:
+			saves.call("add_cash", 750)
+		delivery_active = false
+		job_button.text = "شغل پیک"
+		job_status.text = "سفارش تحویل شد!  +$750"
+		if is_instance_valid(delivery_marker):
+			delivery_marker.queue_free()
+			delivery_marker = null
+	else:
+		job_status.text = "هنوز به مقصد نرسیدی؛ فاصله: %d متر" % int(distance)
+
+func _update_job_status() -> void:
+	if not delivery_active:
+		if job_status != null and job_status.text.is_empty():
+			job_status.text = "برای درآمدزایی شغل پیک را شروع کن"
+		return
+	var player := get_parent().get_node_or_null("Player") as Node3D
+	if player == null:
+		return
+	var distance := Vector2(player.global_position.x - delivery_target.x, player.global_position.z - delivery_target.z).length()
+	job_status.text = "سفارش فعال · فاصله تا مقصد: %d متر" % int(distance)
+	if distance <= 4.0:
+		job_button.text = "تحویل سفارش"
