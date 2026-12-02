@@ -265,50 +265,80 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 
-	var floors: int = max(1, int(dimensions.y / 3.1))
-	var columns := 2 if dimensions.x < 9.5 else 3
-	var front_z := -dimensions.z * 0.5 - 0.075
+	var floors: int = max(1, int(dimensions.y / 3.15))
+	var columns: int = 2 if dimensions.x < 9.5 else 3
+	var front_z := -dimensions.z * 0.5 - 0.09
+	var style := rng.randi_range(0, 3)
+	var accent: Material = city_materials["accent"] if style == 0 else city_materials["trim"]
+	var glass: Material = city_materials["glass"]
+	var dark_glass: Material = city_materials["window"]
 
-	# A contrasting ground floor makes buildings feel like real shops and lobbies.
-	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 1.35, front_z), Vector3(dimensions.x * 0.88, 2.45, 0.12), city_materials["window"])
-	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 2.72, front_z - 0.10), Vector3(dimensions.x * 0.98, 0.16, 0.28), city_materials["accent"])
-	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 1.05, front_z - 0.09), Vector3(1.0, 2.1, 0.16), city_materials["trim"])
+	# Ground floor: a clearly readable shop or apartment lobby.
+	var ground_y := -dimensions.y * 0.5 + 1.35
+	_add_detail_box(body, Vector3(0, ground_y, front_z), Vector3(dimensions.x * 0.86, 2.45, 0.14), dark_glass)
+	_add_detail_box(body, Vector3(0, ground_y + 1.30, front_z - 0.10), Vector3(dimensions.x * 0.98, 0.18, 0.30), accent)
+	_add_detail_box(body, Vector3(-dimensions.x * 0.27, ground_y - 0.02, front_z - 0.13), Vector3(1.05, 2.18, 0.18), city_materials["trim"])
+	_add_detail_box(body, Vector3(-dimensions.x * 0.27, ground_y - 0.02, front_z - 0.24), Vector3(0.82, 1.92, 0.08), glass)
+	_add_detail_box(body, Vector3(-dimensions.x * 0.27 + 0.39, ground_y - 0.02, front_z - 0.30), Vector3(0.045, 0.16, 0.07), accent)
 
-	# Repeated framed windows, with subtle sill and lintel details.
+	# Shop sign and a slim canopy add a recognizable street-level silhouette.
+	var sign_y := -dimensions.y * 0.5 + 2.92
+	_add_detail_box(body, Vector3(0, sign_y, front_z - 0.20), Vector3(dimensions.x * 0.72, 0.48, 0.22), city_materials["sign"])
+	_add_detail_box(body, Vector3(0, sign_y - 0.34, front_z - 0.28), Vector3(dimensions.x * 0.78, 0.10, 0.42), accent)
+	for side in [-1.0, 1.0]:
+		_add_detail_box(body, Vector3(side * (dimensions.x * 0.5 - 0.14), ground_y, front_z - 0.08), Vector3(0.18, 2.7, 0.20), city_materials["trim"])
+
+	# Upper floors: framed windows, shallow sills and varied balcony placement.
 	for floor_index in range(1, floors):
-		var y := -dimensions.y * 0.5 + 2.0 + float(floor_index) * 3.0
+		var y := -dimensions.y * 0.5 + 2.05 + float(floor_index) * 3.05
 		for column in range(columns):
 			var x := (float(column) - float(columns - 1) * 0.5) * (dimensions.x / float(columns))
-			var window_width: float = min(1.65, dimensions.x / float(columns) * 0.55)
-			_add_detail_box(body, Vector3(x, y, front_z), Vector3(window_width + 0.18, 1.55, 0.13), city_materials["trim"])
-			_add_detail_box(body, Vector3(x, y, front_z - 0.085), Vector3(window_width, 1.34, 0.08), city_materials["glass"])
-			_add_detail_box(body, Vector3(x, y - 0.78, front_z - 0.12), Vector3(window_width + 0.24, 0.10, 0.24), city_materials["trim"])
-			if floor_index % 2 == 0 and rng.randf() > 0.48:
-				_add_detail_box(body, Vector3(x, y - 0.98, front_z - 0.34), Vector3(window_width + 0.55, 0.12, 0.72), city_materials["roof"])
+			var window_width: float = min(1.62, dimensions.x / float(columns) * 0.56)
+			_add_detail_box(body, Vector3(x, y, front_z), Vector3(window_width + 0.22, 1.72, 0.16), city_materials["trim"])
+			_add_detail_box(body, Vector3(x, y, front_z - 0.105), Vector3(window_width, 1.48, 0.075), glass)
+			_add_detail_box(body, Vector3(x, y, front_z - 0.15), Vector3(0.055, 1.48, 0.08), dark_glass)
+			_add_detail_box(body, Vector3(x, y - 0.88, front_z - 0.17), Vector3(window_width + 0.34, 0.12, 0.32), accent)
+			if dimensions.y > 10.0 and floor_index % 2 == 0 and rng.randf() > 0.38:
+				var balcony_y := y - 1.02
+				_add_detail_box(body, Vector3(x, balcony_y, front_z - 0.39), Vector3(window_width + 0.62, 0.10, 0.70), city_materials["roof"])
+				_add_detail_box(body, Vector3(x, balcony_y + 0.38, front_z - 0.68), Vector3(window_width + 0.62, 0.055, 0.055), city_materials["trim"])
+				for rail_side in [-1.0, 1.0]:
+					_add_detail_box(body, Vector3(x + rail_side * (window_width + 0.52) * 0.5, balcony_y + 0.19, front_z - 0.68), Vector3(0.055, 0.38, 0.055), city_materials["trim"])
 
-	# Strong roofline and a small rooftop structure break up the box silhouette.
-	_add_detail_box(body, Vector3(0, dimensions.y * 0.5 + 0.12, 0), Vector3(dimensions.x + 0.35, 0.24, dimensions.z + 0.35), city_materials["trim"])
-	_add_detail_box(body, Vector3(0, dimensions.y * 0.5 + 0.85, 0), Vector3(dimensions.x * 0.42, 1.25, dimensions.z * 0.42), mat)
-	_add_detail_box(body, Vector3(0, dimensions.y * 0.5 + 1.52, 0), Vector3(dimensions.x * 0.48, 0.12, dimensions.z * 0.48), city_materials["roof"])
-
-	# Vertical facade trims add depth and a more intentional architectural rhythm.
-	for side in [-1.0, 1.0]:
-		_add_detail_box(body, Vector3(side * (dimensions.x * 0.5 - 0.16), 0, front_z - 0.04), Vector3(0.18, dimensions.y, 0.18), city_materials["trim"])
-
-	# Entrance, sign band and shallow balconies give each block a recognizable street facade.
-	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 0.58, front_z - 0.16), Vector3(1.35, 1.12, 0.12), city_materials["roof"])
-	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 1.15, front_z - 0.24), Vector3(1.55, 0.10, 0.22), city_materials["accent"])
-	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 2.95, front_z - 0.22), Vector3(dimensions.x * 0.72, 0.42, 0.20), city_materials["sign"])
-	if dimensions.y > 8.0:
+	# Vertical facade fins and horizontal floor bands create depth and architectural rhythm.
+	if style == 1 or style == 3:
+		for column in range(columns + 1):
+			var fin_x := -dimensions.x * 0.5 + float(column) * dimensions.x / float(columns)
+			_add_detail_box(body, Vector3(fin_x, 0, front_z - 0.04), Vector3(0.14, dimensions.y - 0.25, 0.20), accent)
+	else:
 		for floor_index in range(1, floors):
-			if floor_index % 2 == 0:
-				var balcony_y := -dimensions.y * 0.5 + 2.0 + float(floor_index) * 3.0 - 0.92
-				for column in range(columns):
-					var balcony_x := (float(column) - float(columns - 1) * 0.5) * (dimensions.x / float(columns))
-					_add_detail_box(body, Vector3(balcony_x, balcony_y, front_z - 0.34), Vector3(1.85, 0.10, 0.58), city_materials["roof"])
-					_add_detail_box(body, Vector3(balcony_x, balcony_y + 0.34, front_z - 0.57), Vector3(1.85, 0.055, 0.055), city_materials["trim"])
-					for rail_side in [-1.0, 1.0]:
-						_add_detail_box(body, Vector3(balcony_x + rail_side * 0.88, balcony_y + 0.17, front_z - 0.57), Vector3(0.055, 0.34, 0.055), city_materials["trim"])
+			var band_y := -dimensions.y * 0.5 + float(floor_index) * 3.05
+			_add_detail_box(body, Vector3(0, band_y, front_z - 0.035), Vector3(dimensions.x + 0.12, 0.10, 0.16), city_materials["trim"])
+
+	# Side windows make the buildings look finished from more than one street angle.
+	for side in [-1.0, 1.0]:
+		var side_x := side * (dimensions.x * 0.5 + 0.045)
+		for floor_index in range(1, floors):
+			var y := -dimensions.y * 0.5 + 2.05 + float(floor_index) * 3.05
+			for side_column in range(2):
+				var z := (float(side_column) - 0.5) * dimensions.z * 0.48
+				_add_detail_box(body, Vector3(side_x, y, z), Vector3(0.14, 1.42, 1.12), city_materials["trim"])
+				_add_detail_box(body, Vector3(side_x + side * 0.09, y, z), Vector3(0.07, 1.22, 0.92), glass)
+
+	# Small air-conditioning units add believable residential details without heavy geometry.
+	if dimensions.y > 9.0:
+		for unit_index in range(min(2, floors - 1)):
+			var unit_y := -dimensions.y * 0.5 + 2.2 + float(unit_index + 1) * 3.05
+			var unit_x := dimensions.x * 0.34 if unit_index % 2 == 0 else -dimensions.x * 0.34
+			_add_detail_box(body, Vector3(unit_x, unit_y - 0.95, front_z - 0.22), Vector3(0.62, 0.38, 0.32), city_materials["roof"])
+			_add_detail_box(body, Vector3(unit_x, unit_y - 0.95, front_z - 0.40), Vector3(0.38, 0.16, 0.035), city_materials["trim"])
+
+	# Roof parapet, rooftop access room and compact utility details.
+	var roof_y := dimensions.y * 0.5
+	_add_detail_box(body, Vector3(0, roof_y + 0.12, 0), Vector3(dimensions.x + 0.42, 0.24, dimensions.z + 0.42), city_materials["trim"])
+	_add_detail_box(body, Vector3(0, roof_y + 0.74, 0), Vector3(dimensions.x * 0.40, 1.05, dimensions.z * 0.40), mat)
+	_add_detail_box(body, Vector3(0, roof_y + 1.30, 0), Vector3(dimensions.x * 0.44, 0.12, dimensions.z * 0.44), city_materials["roof"])
+	_add_detail_box(body, Vector3(dimensions.x * 0.29, roof_y + 0.42, dimensions.z * 0.25), Vector3(0.85, 0.52, 0.72), city_materials["roof"])
 
 func _add_detail_box(parent: Node3D, pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var detail := MeshInstance3D.new()
