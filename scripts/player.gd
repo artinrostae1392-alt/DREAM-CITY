@@ -166,6 +166,26 @@ func _create_character() -> void:
 	var belt := BoxMesh.new()
 	belt.size = Vector3(0.52, 0.075, 0.16)
 	_add_part(torso_pivot, belt, Vector3(0, -0.48, -0.20), dark_mat)
+	# Tailored shoulder shape, chest panels and a compact backpack break up the capsule silhouette.
+	var shoulder_mesh := SphereMesh.new()
+	shoulder_mesh.radius = 0.24
+	shoulder_mesh.height = 0.34
+	for side in [-1.0, 1.0]:
+		_add_part(torso_pivot, shoulder_mesh, Vector3(side * 0.34, 0.28, 0.015), outfit_mat, Vector3(1.0, 0.88, 1.08))
+	var chest_panel := BoxMesh.new()
+	chest_panel.size = Vector3(0.30, 0.27, 0.055)
+	_add_part(torso_pivot, chest_panel, Vector3(-0.18, 0.08, -0.345), _material(Color("#d8e3e9")))
+	var chest_pocket := BoxMesh.new()
+	chest_pocket.size = Vector3(0.18, 0.16, 0.065)
+	_add_part(torso_pivot, chest_pocket, Vector3(0.20, -0.10, -0.35), _material(Color("#26384b")))
+	var backpack := CapsuleMesh.new()
+	backpack.radius = 0.22
+	backpack.height = 0.66
+	_add_part(torso_pivot, backpack, Vector3(0, -0.03, 0.34), dark_mat, Vector3(1.0, 1.0, 0.62))
+	var pack_top := SphereMesh.new()
+	pack_top.radius = 0.18
+	pack_top.height = 0.20
+	_add_part(torso_pivot, pack_top, Vector3(0, 0.31, 0.35), outfit_mat, Vector3(1.0, 0.75, 0.7))
 	if style_index == 0:
 		var collar := CapsuleMesh.new()
 		collar.radius = 0.075
