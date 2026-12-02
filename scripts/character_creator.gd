@@ -1,27 +1,63 @@
 extends CanvasLayer
 
 const PREVIEW_SCRIPT = preload("res://scripts/avatar_preview.gd")
+
 var player_name := "Alex"
 var style_index := 0
 var skin_index := 1
 var hair_index := 0
 var hair_color_index := 0
+var eye_index := 0
 var outfit_index := 0
+var pants_index := 0
+var shoes_index := 0
 var preview: Node3D
+var preview_rect := Rect2()
+var dragging_preview := false
+var last_drag_x := 0.0
+
 var skin_colors := [Color("#f4d0ad"), Color("#d9a77d"), Color("#b97952"), Color("#875536"), Color("#593923")]
 var hair_colors := [Color("#2b211b"), Color("#6a4027"), Color("#d5b16b"), Color("#242b35"), Color("#8a3434")]
+var eye_colors := [Color("#4b83a6"), Color("#4b6b45"), Color("#76503a"), Color("#30343d"), Color("#6c4b8d")]
 var outfit_colors := [Color("#2764a5"), Color("#27836c"), Color("#9b4e9a"), Color("#c36a32"), Color("#343d50"), Color("#e0e0df")]
+var pants_colors := [Color("#273244"), Color("#344b68"), Color("#59616b"), Color("#4c382d"), Color("#202326")]
+var shoes_colors := [Color("#242a32"), Color("#e5e3dc"), Color("#8b4b32"), Color("#315b88")]
 var option_names := {
 	"style": ["Classic", "Modern"],
 	"skin": ["روشن", "گندمی", "برنزه", "قهوه‌ای", "تیره"],
 	"hair": ["کوتاه", "فر", "بلند"],
 	"hair_color": ["مشکی", "قهوه‌ای", "بلوند", "سرمه‌ای", "مسی"],
-	"outfit": ["آبی", "سبز", "بنفش", "نارنجی", "سرمه‌ای", "سفید"]
+	"eyes": ["آبی", "سبز", "قهوه‌ای", "خاکستری", "بنفش"],
+	"outfit": ["آبی", "سبز", "بنفش", "نارنجی", "سرمه‌ای", "سفید"],
+	"pants": ["ذغالی", "آبی", "خاکستری", "قهوه‌ای", "مشکی"],
+	"shoes": ["مشکی", "سفید", "قهوه‌ای", "آبی"]
 }
 
 func _ready() -> void:
 	_build_screen()
 	_update_preview()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and preview_rect.has_point(event.position):
+			dragging_preview = true
+			last_drag_x = event.position.x
+		elif not event.pressed:
+			dragging_preview = false
+	elif event is InputEventScreenDrag and dragging_preview:
+		if is_instance_valid(preview):
+			preview.rotation.y += (event.position.x - last_drag_x) * 0.012
+		last_drag_x = event.position.x
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and preview_rect.has_point(event.position):
+			dragging_preview = true
+			last_drag_x = event.position.x
+		else:
+			dragging_preview = false
+	elif event is InputEventMouseMotion and dragging_preview:
+		if is_instance_valid(preview):
+			preview.rotation.y += (event.position.x - last_drag_x) * 0.012
+		last_drag_x = event.position.x
 
 func _build_screen() -> void:
 	var root := Control.new()
@@ -31,12 +67,12 @@ func _build_screen() -> void:
 	backdrop.color = Color("#101a2b")
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
-	root.add_child(_label("DREAM CITY", 42, 24, 34, Color("#f4f7fb")))
-	root.add_child(_label("CHARACTER CREATION  /  ساخت شخصیت", 44, 68, 15, Color("#9db4ca")))
+	root.add_child(_label("DREAM CITY", 42, 18, 32, Color("#f4f7fb")))
+	root.add_child(_label("CHARACTER CREATION  /  ساخت شخصیت", 44, 58, 14, Color("#9db4ca")))
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(36, 112)
-	panel.size = Vector2(1208, 560)
+	panel.position = Vector2(36, 96)
+	panel.size = Vector2(1208, 590)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("#18263a")
 	panel_style.set_corner_radius_all(24)
@@ -45,27 +81,26 @@ func _build_screen() -> void:
 	panel.add_theme_stylebox_override("panel", panel_style)
 	root.add_child(panel)
 
-	panel.add_child(_label("نام شخصیت", 30, 22, 17, Color("#f4f7fb")))
+	panel.add_child(_label("نام شخصیت", 30, 14, 16, Color("#f4f7fb")))
 	var name_input := LineEdit.new()
-	name_input.position = Vector2(30, 54)
-	name_input.size = Vector2(430, 46)
+	name_input.position = Vector2(30, 43)
+	name_input.size = Vector2(430, 38)
 	name_input.placeholder_text = "نام شخصیت..."
 	name_input.text = player_name
 	name_input.max_length = 18
-	name_input.add_theme_font_size_override("font_size", 18)
+	name_input.add_theme_font_size_override("font_size", 17)
 	panel.add_child(name_input)
 	name_input.text_changed.connect(func(value: String): player_name = value)
 
-	_add_option(panel, "استایل ظاهری", "style", 30, 116)
-	_add_option(panel, "رنگ پوست", "skin", 30, 196)
-	_add_option(panel, "مدل مو", "hair", 30, 276)
-	_add_option(panel, "رنگ مو", "hair_color", 30, 356)
-	_add_option(panel, "رنگ لباس", "outfit", 30, 436)
+	var option_keys := ["style", "skin", "hair", "hair_color", "eyes", "outfit", "pants", "shoes"]
+	var option_titles := ["استایل", "رنگ پوست", "مدل مو", "رنگ مو", "رنگ چشم", "لباس", "شلوار", "کفش"]
+	for i in range(option_keys.size()):
+		_add_option(panel, option_titles[i], option_keys[i], 30, 91 + i * 57)
 
-	panel.add_child(_label("پیش‌نمایش سه‌بعدی", 560, 22, 18, Color("#f4f7fb")))
+	panel.add_child(_label("پیش‌نمایش سه‌بعدی", 560, 18, 18, Color("#f4f7fb")))
 	var preview_frame := PanelContainer.new()
-	preview_frame.position = Vector2(560, 58)
-	preview_frame.size = Vector2(610, 380)
+	preview_frame.position = Vector2(560, 52)
+	preview_frame.size = Vector2(610, 420)
 	var frame_style := StyleBoxFlat.new()
 	frame_style.bg_color = Color("#0e1726")
 	frame_style.set_corner_radius_all(20)
@@ -76,7 +111,7 @@ func _build_screen() -> void:
 	viewport_container.stretch = true
 	preview_frame.add_child(viewport_container)
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(610, 380)
+	viewport.size = Vector2i(610, 420)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport_container.add_child(viewport)
 
@@ -97,16 +132,17 @@ func _build_screen() -> void:
 	preview.set_script(PREVIEW_SCRIPT)
 	viewport.add_child(preview)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 1.65, 5.4)
-	camera.look_at(Vector3(0, 1.2, 0), Vector3.UP)
+	camera.position = Vector3(0, 1.48, 5.2)
+	camera.look_at(Vector3(0, 1.12, 0), Vector3.UP)
 	viewport.add_child(camera)
 	camera.current = true
+	preview_rect = Rect2(preview_frame.global_position, preview_frame.size)
 
-	panel.add_child(_label("ظاهر شخصیت در بازی مطابق انتخاب‌های تو ساخته می‌شود.", 560, 454, 14, Color("#a9bed1")))
+	panel.add_child(_label("برای چرخاندن شخصیت، روی تصویر بکش.", 560, 480, 14, Color("#a9bed1")))
 	var enter := Button.new()
-	enter.text = "ورود به شهر  ←"
-	enter.position = Vector2(850, 495)
-	enter.size = Vector2(320, 44)
+	enter.text = "ذخیره و ورود به شهر  ←"
+	enter.position = Vector2(850, 520)
+	enter.size = Vector2(320, 46)
 	enter.add_theme_font_size_override("font_size", 18)
 	enter.add_theme_color_override("font_color", Color.WHITE)
 	var enter_style := StyleBoxFlat.new()
@@ -125,11 +161,11 @@ func _label(text_value: String, x: float, y: float, font_size: int, color: Color
 	return label
 
 func _add_option(parent: Control, title: String, key: String, x: float, y: float) -> void:
-	parent.add_child(_label(title, x, y, 15, Color("#c9d8e6")))
+	parent.add_child(_label(title, x, y, 14, Color("#c9d8e6")))
 	var button := Button.new()
-	button.position = Vector2(x, y + 26)
-	button.size = Vector2(430, 38)
-	button.add_theme_font_size_override("font_size", 15)
+	button.position = Vector2(x, y + 22)
+	button.size = Vector2(430, 32)
+	button.add_theme_font_size_override("font_size", 14)
 	button.add_theme_color_override("font_color", Color("#f4f7fb"))
 	button.add_theme_stylebox_override("normal", _option_style())
 	button.add_theme_stylebox_override("hover", _option_style(Color("#2a4562")))
@@ -149,20 +185,26 @@ func _cycle_option(key: String, button: Button) -> void:
 		"skin": skin_index = (skin_index + 1) % option_names[key].size()
 		"hair": hair_index = (hair_index + 1) % option_names[key].size()
 		"hair_color": hair_color_index = (hair_color_index + 1) % option_names[key].size()
+		"eyes": eye_index = (eye_index + 1) % option_names[key].size()
 		"outfit": outfit_index = (outfit_index + 1) % option_names[key].size()
+		"pants": pants_index = (pants_index + 1) % option_names[key].size()
+		"shoes": shoes_index = (shoes_index + 1) % option_names[key].size()
 	var selected := 0
 	match key:
 		"style": selected = style_index
 		"skin": selected = skin_index
 		"hair": selected = hair_index
 		"hair_color": selected = hair_color_index
+		"eyes": selected = eye_index
 		"outfit": selected = outfit_index
+		"pants": selected = pants_index
+		"shoes": selected = shoes_index
 	button.text = str(option_names[key][selected]) + "   ◀"
 	_update_preview()
 
 func _update_preview() -> void:
 	if is_instance_valid(preview):
-		preview.call("apply_appearance", skin_colors[skin_index], hair_colors[hair_color_index], outfit_colors[outfit_index], hair_index, style_index)
+		preview.call("apply_appearance", skin_colors[skin_index], hair_colors[hair_color_index], outfit_colors[outfit_index], hair_index, style_index, eye_colors[eye_index], pants_colors[pants_index], shoes_colors[shoes_index])
 
 func _finish_creation() -> void:
 	var clean_name := player_name.strip_edges()
@@ -174,7 +216,10 @@ func _finish_creation() -> void:
 	config.set_value("character", "skin", skin_index)
 	config.set_value("character", "hair", hair_index)
 	config.set_value("character", "hair_color", hair_color_index)
+	config.set_value("character", "eyes", eye_index)
 	config.set_value("character", "outfit", outfit_index)
+	config.set_value("character", "pants", pants_index)
+	config.set_value("character", "shoes", shoes_index)
 	var error := config.save("user://dream_city_character.cfg")
 	if error == OK:
 		queue_free()
