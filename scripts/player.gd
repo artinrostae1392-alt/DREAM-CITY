@@ -105,6 +105,15 @@ func _add_key_action(action_name: String, keycode: Key) -> void:
 	if not InputMap.action_get_events(action_name).any(func(existing): return existing is InputEventKey and existing.physical_keycode == keycode):
 		InputMap.action_add_event(action_name, event)
 
+func refresh_character_appearance() -> void:
+	if is_instance_valid(visual_root):
+		visual_root.queue_free()
+	visual_root = null
+	for child in get_children():
+		if child is CollisionShape3D:
+			child.queue_free()
+	_create_character()
+
 func _create_character() -> void:
 	var config := ConfigFile.new()
 	config.load("user://dream_city_character.cfg")
