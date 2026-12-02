@@ -47,6 +47,17 @@ func list_local_saves() -> PackedStringArray:
 	names.sort()
 	return names
 
+func get_world_snapshot() -> Dictionary:
+	var config := ConfigFile.new()
+	var path: String = save_paths[active_mode]
+	config.load(path)
+	var position_value: Variant = config.get_value("world", "player_position", Vector3(0, 1.2, 12))
+	var position := position_value if position_value is Vector3 else Vector3(0, 1.2, 12)
+	return {
+		"saveName": active_save_name if active_mode == "local" else active_mode,
+		"playerPosition": {"x": position.x, "y": position.y, "z": position.z}
+	}
+
 func load_player_position(default_position: Vector3) -> Vector3:
 	var config := ConfigFile.new()
 	var path: String = save_paths[active_mode]
