@@ -62,6 +62,7 @@ func _launch_offline_world() -> void:
 	_create_street_trees()
 	_create_street_lights()
 	_create_crosswalks()
+	_create_parking_bays()
 	_create_street_furniture()
 	if pending_npcs:
 		_create_pedestrians()
@@ -633,6 +634,22 @@ func _create_crosswalks() -> void:
 			for side in [-1.0, 1.0]:
 				_add_box("TactilePaving", Vector3(cx + side * 6.2, 0.205, cz + 7.0), Vector3(1.7, 0.025, 0.65), city_materials["accent"])
 				_add_box("TactilePaving", Vector3(cx + 7.0, 0.205, cz + side * 6.2), Vector3(0.65, 0.025, 1.7), city_materials["accent"])
+
+
+func _create_parking_bays() -> void:
+	var marking := _material(Color("#e8e5d8"), 0.88)
+	# Marked curbside spaces make the avenues read like usable city streets.
+	for road_index in range(-2, 3):
+		var road_pos := float(road_index) * 40.0
+		for along in range(-90, 91, 18):
+			if absf(float(along) - roundf(float(along) / 40.0) * 40.0) < 10.0:
+				continue
+			for side in [-1.0, 1.0]:
+				var offset := side * 3.15
+				_add_box("ParkingBay_X_End", Vector3(float(along) - 2.0, 0.078, road_pos + offset), Vector3(0.10, 0.025, 3.5), marking)
+				_add_box("ParkingBay_X_End", Vector3(float(along) + 2.0, 0.078, road_pos + offset), Vector3(0.10, 0.025, 3.5), marking)
+				_add_box("ParkingBay_Z_End", Vector3(road_pos + offset, 0.078, float(along) - 2.0), Vector3(3.5, 0.025, 0.10), marking)
+				_add_box("ParkingBay_Z_End", Vector3(road_pos + offset, 0.078, float(along) + 2.0), Vector3(3.5, 0.025, 0.10), marking)
 
 func _create_street_furniture() -> void:
 	for road_index in range(-2, 3):
