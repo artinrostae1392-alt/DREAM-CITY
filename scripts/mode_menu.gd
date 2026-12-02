@@ -109,9 +109,9 @@ func _choose_mode(mode: String) -> void:
 	if mode == "online":
 		_show_online_browser()
 	else:
-		_show_host_settings()
+		_show_local_join_screen()
 
-func _show_host_settings() -> void:
+func _show_local_join_screen() -> void:
 	for child in get_children():
 		child.queue_free()
 	_build_settings_screen()
@@ -128,7 +128,7 @@ func _build_settings_screen() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 600)
+	panel.custom_minimum_size = Vector2(760, 440)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#14243a")
 	style.set_corner_radius_all(26)
@@ -136,121 +136,71 @@ func _build_settings_screen() -> void:
 	style.border_color = Color("#31506b")
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_child(scroll)
 	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 13)
-	col.add_theme_constant_override("margin_left", 24)
-	col.add_theme_constant_override("margin_right", 24)
-	scroll.add_child(col)
+	col.add_theme_constant_override("separation", 14)
+	panel.add_child(col)
 	var heading := Label.new()
-	heading.text = "تنظیمات اتصال و میزبانی"
+	heading.text = "پیوستن به بازی محلی"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 28)
 	heading.add_theme_color_override("font_color", Color.WHITE)
 	col.add_child(heading)
-	var mode_text := Label.new()
-	mode_text.text = "حالت محلی" if selected_mode == "local" else "حالت آنلاین"
-	mode_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mode_text.add_theme_font_size_override("font_size", 20)
-	mode_text.add_theme_color_override("font_color", Color("#9fc1db"))
-	col.add_child(mode_text)
-
+	var help := Label.new()
+	help.text = "برای ساخت و مدیریت سرور محلی، از برنامه DREAM CITY SERVER استفاده کن. این بخش فقط برای ورود به سرور آماده‌شده است."
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.add_theme_color_override("font_color", Color("#a9bed1"))
+	col.add_child(help)
 	var url_label := Label.new()
-	url_label.text = "آدرس سرور (IP میزبان محلی یا آدرس سرور عمومی)"
+	url_label.text = "آدرس سرور میزبان"
 	url_label.add_theme_color_override("font_color", Color("#dce8f4"))
 	col.add_child(url_label)
 	var url_input := LineEdit.new()
 	url_input.placeholder_text = "مثلاً http://192.168.1.10:8080"
 	url_input.custom_minimum_size.y = 48
-	url_input.add_theme_font_size_override("font_size", 17)
 	col.add_child(url_input)
-
-	var server_name_label := Label.new()
-	server_name_label.text = "نام دلخواه سرور"
-	server_name_label.add_theme_color_override("font_color", Color("#dce8f4"))
-	col.add_child(server_name_label)
-	var server_name_input := LineEdit.new()
-	server_name_input.text = "DREAM CITY Server"
-	server_name_input.custom_minimum_size.y = 46
-	col.add_child(server_name_input)
-
-	var password_toggle := CheckBox.new()
-	password_toggle.text = "فعال‌کردن رمز برای ورود به سرور"
-	password_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
-	col.add_child(password_toggle)
-	var password_input := LineEdit.new()
-	password_input.placeholder_text = "رمز سرور (حداقل ۴ نویسه)"
-	password_input.secret = true
-	password_input.custom_minimum_size.y = 46
-	col.add_child(password_input)
-
-	var name_label := Label.new()
-	name_label.text = "نام بازیکن"
-	name_label.add_theme_color_override("font_color", Color("#dce8f4"))
-	col.add_child(name_label)
+	var room_label := Label.new()
+	room_label.text = "کد اتاق"
+	room_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(room_label)
+	var room_input := LineEdit.new()
+	room_input.placeholder_text = "کد سرور را از میزبان بگیر"
+	room_input.custom_minimum_size.y = 46
+	col.add_child(room_input)
+	var player_label := Label.new()
+	player_label.text = "نام بازیکن"
+	player_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(player_label)
 	var name_input := LineEdit.new()
 	name_input.text = "Player"
 	name_input.custom_minimum_size.y = 46
 	col.add_child(name_input)
-
-	var room_label := Label.new()
-	room_label.text = "کد اتاق (برای پیوستن)"
-	room_label.add_theme_color_override("font_color", Color("#dce8f4"))
-	col.add_child(room_label)
-	var room_input := LineEdit.new()
-	room_input.placeholder_text = "کد اتاق را وارد کن؛ برای ساخت اتاق خالی بگذار"
-	room_input.custom_minimum_size.y = 46
-	col.add_child(room_input)
-
-	var create_toggle := CheckBox.new()
-	create_toggle.text = "ساخت اتاق جدید (خاموش = پیوستن به اتاق)"
-	create_toggle.button_pressed = true
-	create_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
-	col.add_child(create_toggle)
-	var npc_toggle := CheckBox.new()
-	npc_toggle.text = "فعال بودن NPCها در این اتاق"
-	npc_toggle.button_pressed = false
-	npc_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
-	col.add_child(npc_toggle)
-	var help := Label.new()
-	help.text = "NPCها فقط با انتخاب میزبان فعال می‌شوند. در حالت آنلاین، آدرس سرور عمومی باید قبلاً راه‌اندازی شده باشد."
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.add_theme_font_size_override("font_size", 15)
-	help.add_theme_color_override("font_color", Color("#a9bed1"))
-	col.add_child(help)
-
-	var start := Button.new()
-	start.text = "اتصال و ادامه"
-	start.custom_minimum_size.y = 58
-	start.add_theme_font_size_override("font_size", 21)
-	start.add_theme_color_override("font_color", Color.WHITE)
-	var start_style := StyleBoxFlat.new()
-	start_style.bg_color = Color("#16856e")
-	start_style.set_corner_radius_all(14)
-	start.add_theme_stylebox_override("normal", start_style)
-	start.pressed.connect(func():
+	var password_input := LineEdit.new()
+	password_input.placeholder_text = "رمز سرور، در صورت نیاز"
+	password_input.secret = true
+	password_input.custom_minimum_size.y = 46
+	col.add_child(password_input)
+	var join := Button.new()
+	join.text = "پیوستن به سرور"
+	join.custom_minimum_size.y = 56
+	join.pressed.connect(func():
 		var options := {
-			"server_url": url_input.text,
-			"player_name": name_input.text,
-			"room_id": room_input.text,
-			"create_room": create_toggle.button_pressed,
-			"npcs_enabled": npc_toggle.button_pressed,
-			"server_name": server_name_input.text,
-			"password_enabled": password_toggle.button_pressed,
+			"server_url": url_input.text.strip_edges().trim_suffix("/"),
+			"player_name": name_input.text.strip_edges(),
+			"room_id": room_input.text.strip_edges(),
+			"create_room": false,
+			"npcs_enabled": false,
 			"password": password_input.text
 		}
-		mode_selected.emit(selected_mode, npc_toggle.button_pressed, options)
+		mode_selected.emit("local", false, options)
 		queue_free()
 	)
-	col.add_child(start)
+	col.add_child(join)
 	var back := Button.new()
 	back.text = "بازگشت"
-	back.custom_minimum_size.y = 46
+	back.custom_minimum_size.y = 44
 	back.pressed.connect(func():
-		for child in root.get_children():
+		for child in get_children():
 			child.queue_free()
 		_build_menu()
 	)
@@ -326,12 +276,6 @@ func _show_online_browser() -> void:
 	refresh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	refresh.pressed.connect(_refresh_public_servers)
 	actions.add_child(refresh)
-	var create := Button.new()
-	create.text = "ساخت سرور من"
-	create.custom_minimum_size.y = 48
-	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	create.pressed.connect(_show_host_settings)
-	actions.add_child(create)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(scroll)
@@ -339,7 +283,7 @@ func _show_online_browser() -> void:
 	browser_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(browser_list)
 	var hint := Label.new()
-	hint.text = "سرورهای ثبت‌شده روی همین آدرس برای همه بازیکنان فهرست می‌شوند."
+	hint.text = "ساخت و مدیریت سرورها فقط از طریق برنامه DREAM CITY SERVER انجام می‌شود."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", Color("#9fb5c9"))
 	col.add_child(hint)
