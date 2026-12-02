@@ -156,7 +156,8 @@ func _create_city_materials() -> void:
 		_material(Color("#a56d91"), 0.72)
 	]
 	city_materials["roof"] = _material(Color(0.28, 0.31, 0.33), 0.88)
-	city_materials["leaf_light"] = _material(Color(0.24, 0.47, 0.25), 0.95)
+	city_materials["leaf_light"] = _material(Color(0.29, 0.54, 0.27), 0.95)
+	city_materials["leaf_mid"] = _material(Color("#397b3e"), 0.96)
 	city_materials["park_grass"] = _material(Color(0.22, 0.42, 0.25), 1.0)
 	city_materials["path"] = _material(Color(0.72, 0.68, 0.57), 0.95)
 	city_materials["water"] = _material(Color(0.10, 0.52, 0.72), 0.14)
@@ -494,41 +495,59 @@ func _add_city_car(pos: Vector3, yaw: float, paint: Material) -> void:
 	car.position = pos
 	car.rotation.y = yaw
 	add_child(car)
-	var glass := _material(Color("#8ec5d5"), 0.18)
+	var glass := _material(Color("#8ec5d5"), 0.16)
 	var dark := _material(Color("#202a35"), 0.55)
 	var chrome := _material(Color("#c6d0d2"), 0.28)
 	var lamp_mat := _material(Color("#fff0c8"), 0.22)
-	_add_detail_box(car, Vector3(0, 0.62, 0), Vector3(3.55, 0.62, 1.62), paint)
-	_add_detail_box(car, Vector3(0, 1.05, 0.12), Vector3(1.95, 0.68, 1.38), paint)
-	_add_detail_box(car, Vector3(0, 1.10, -0.02), Vector3(1.72, 0.48, 1.30), glass)
-	_add_detail_box(car, Vector3(0, 0.34, -0.82), Vector3(2.85, 0.12, 0.10), chrome)
-	_add_detail_box(car, Vector3(0, 0.36, 0.82), Vector3(2.85, 0.12, 0.10), dark)
+	var tail_mat := _material(Color("#c94a3f"), 0.3)
+	var grille_mat := _material(Color("#151d25"), 0.42)
+	_add_detail_box(car, Vector3(0, 0.59, 0), Vector3(3.65, 0.58, 1.68), paint)
+	_add_detail_box(car, Vector3(0, 0.83, -0.57), Vector3(1.30, 0.22, 0.50), paint)
+	_add_detail_box(car, Vector3(0, 0.82, 0.57), Vector3(1.24, 0.20, 0.42), paint)
+	# Roof, windshield and separate side windows give the cabin clear depth.
+	_add_detail_box(car, Vector3(0, 1.34, 0.10), Vector3(1.78, 0.13, 1.18), paint)
+	_add_detail_box(car, Vector3(0, 1.12, -0.48), Vector3(1.58, 0.43, 0.075), glass)
+	_add_detail_box(car, Vector3(0, 1.11, 0.68), Vector3(1.54, 0.40, 0.07), glass)
 	for side in [-1.0, 1.0]:
-		for axle in [-1.05, 1.05]:
+		_add_detail_box(car, Vector3(side * 0.91, 1.10, 0.10), Vector3(0.065, 0.39, 0.88), glass)
+		_add_detail_box(car, Vector3(side * 1.02, 0.94, -0.47), Vector3(0.22, 0.15, 0.25), paint)
+		_add_detail_box(car, Vector3(side * 1.07, 0.91, -0.49), Vector3(0.12, 0.10, 0.12), dark)
+		_add_detail_box(car, Vector3(side * 0.91, 0.76, -0.02), Vector3(0.045, 0.055, 0.23), chrome)
+		_add_detail_box(car, Vector3(side * 0.88, 0.39, 0), Vector3(0.10, 0.12, 1.02), dark)
+	_add_detail_box(car, Vector3(0, 0.48, -0.86), Vector3(2.55, 0.16, 0.10), dark)
+	_add_detail_box(car, Vector3(0, 0.61, -0.925), Vector3(0.76, 0.20, 0.035), grille_mat)
+	_add_detail_box(car, Vector3(0, 0.34, -0.88), Vector3(2.90, 0.12, 0.12), chrome)
+	_add_detail_box(car, Vector3(0, 0.35, 0.86), Vector3(2.90, 0.12, 0.12), dark)
+	for side in [-1.0, 1.0]:
+		_add_detail_box(car, Vector3(side * 1.30, 0.68, -0.86), Vector3(0.48, 0.19, 0.07), lamp_mat)
+		_add_detail_box(car, Vector3(side * 1.30, 0.65, 0.86), Vector3(0.48, 0.17, 0.07), tail_mat)
+		_add_detail_box(car, Vector3(side * 1.34, 0.48, 0.86), Vector3(0.16, 0.09, 0.07), lamp_mat)
+	for axle in [-1.08, 1.08]:
+		for side in [-1.0, 1.0]:
 			var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.34
-			wheel_mesh.bottom_radius = 0.34
-			wheel_mesh.height = 0.20
+			wheel_mesh.top_radius = 0.36
+			wheel_mesh.bottom_radius = 0.36
+			wheel_mesh.height = 0.22
 			wheel.mesh = wheel_mesh
 			wheel.material_override = dark
-			wheel.position = Vector3(axle, 0.37, side * 0.82)
+			wheel.position = Vector3(axle, 0.36, side * 0.84)
 			wheel.rotation.x = PI * 0.5
 			car.add_child(wheel)
 			var hub := MeshInstance3D.new()
 			var hub_mesh := CylinderMesh.new()
-			hub_mesh.top_radius = 0.15
-			hub_mesh.bottom_radius = 0.15
-			hub_mesh.height = 0.215
+			hub_mesh.top_radius = 0.19
+			hub_mesh.bottom_radius = 0.19
+			hub_mesh.height = 0.235
 			hub.mesh = hub_mesh
 			hub.material_override = chrome
 			hub.position = wheel.position
 			hub.rotation.x = PI * 0.5
 			car.add_child(hub)
-	for side in [-1.0, 1.0]:
-		_add_detail_box(car, Vector3(side * 1.28, 0.68, -0.83), Vector3(0.52, 0.22, 0.06), lamp_mat)
-		_add_detail_box(car, Vector3(side * 1.28, 0.66, 0.83), Vector3(0.52, 0.20, 0.06), _material(Color("#c94a3f")))
-	_add_detail_box(car, Vector3(0, 0.32, 0), Vector3(2.7, 0.10, 1.35), dark)
+			for spoke in range(5):
+				var spoke_angle := float(spoke) * TAU / 5.0
+				_add_detail_box(car, wheel.position + Vector3(0, cos(spoke_angle) * 0.105, side * 0.125), Vector3(0.045, 0.16, 0.025), chrome)
+	_add_detail_box(car, Vector3(0, 0.27, 0), Vector3(2.72, 0.10, 1.38), dark)
 
 func _create_street_trees() -> void:
 	for road_index in range(-2, 3):
@@ -545,31 +564,42 @@ func _create_street_trees() -> void:
 func _add_tree(pos: Vector3) -> void:
 	var tree := Node3D.new()
 	tree.position = pos
+	var tree_scale := rng.randf_range(0.88, 1.16)
+	tree.scale = Vector3(tree_scale, tree_scale, tree_scale)
 	add_child(tree)
 	var bark: Material = city_materials["trunk"]
 	var leaf_dark: Material = city_materials["leaf"]
 	var leaf_light: Material = city_materials["leaf_light"]
-	# Tapered trunk with visible branching.
-	_add_detail_cylinder(tree, Vector3(0, 1.45, 0), 0.12, 0.27, 2.9, bark)
-	_add_detail_cylinder(tree, Vector3(-0.35, 2.55, 0), 0.055, 0.11, 1.45, bark, Vector3(0, 0, -0.55))
-	_add_detail_cylinder(tree, Vector3(0.34, 2.65, 0.05), 0.055, 0.11, 1.35, bark, Vector3(0, 0, 0.55))
-	# Soft, overlapping crowns form a broad natural canopy instead of a single geometric ball.
-	for i in range(8):
+	var leaf_mid: Material = city_materials["leaf_mid"]
+	_add_detail_cylinder(tree, Vector3(0, 1.42, 0), 0.10, 0.24, 2.85, bark)
+	_add_detail_cylinder(tree, Vector3(-0.30, 2.42, 0), 0.045, 0.10, 1.38, bark, Vector3(0, 0, -0.48))
+	_add_detail_cylinder(tree, Vector3(0.31, 2.48, 0.04), 0.045, 0.10, 1.42, bark, Vector3(0, 0, 0.48))
+	_add_detail_cylinder(tree, Vector3(0.02, 2.58, -0.25), 0.04, 0.085, 1.05, bark, Vector3(0.45, 0, 0))
+	for i in range(11):
+		var angle := float(i) * TAU / 10.0
+		var radius := rng.randf_range(0.42, 0.82)
 		var crown := MeshInstance3D.new()
 		var crown_mesh := SphereMesh.new()
-		crown_mesh.radius = rng.randf_range(0.68, 0.92)
-		crown_mesh.height = crown_mesh.radius * rng.randf_range(1.35, 1.65)
+		crown_mesh.radius = rng.randf_range(0.62, 0.88)
+		crown_mesh.height = crown_mesh.radius * rng.randf_range(1.35, 1.72)
 		crown.mesh = crown_mesh
-		crown.material_override = leaf_dark if i % 3 == 0 else leaf_light
-		var angle := float(i) * TAU / 7.0
-		crown.position = Vector3(cos(angle) * rng.randf_range(0.42, 0.72), 3.25 + rng.randf_range(-0.22, 0.48), sin(angle) * rng.randf_range(0.42, 0.72))
-		crown.scale = Vector3(rng.randf_range(0.9, 1.15), 1.0, rng.randf_range(0.9, 1.15))
+		crown.material_override = leaf_dark if i % 4 == 0 else (leaf_mid if i % 3 == 0 else leaf_light)
+		crown.position = Vector3(cos(angle) * radius, 3.20 + rng.randf_range(-0.30, 0.48), sin(angle) * radius)
+		crown.scale = Vector3(rng.randf_range(0.88, 1.18), rng.randf_range(0.88, 1.12), rng.randf_range(0.88, 1.18))
 		tree.add_child(crown)
+	var top := MeshInstance3D.new()
+	var top_mesh := SphereMesh.new()
+	top_mesh.radius = 0.72
+	top_mesh.height = 1.18
+	top.mesh = top_mesh
+	top.material_override = leaf_light
+	top.position = Vector3(0, 3.85, 0)
+	tree.add_child(top)
 	var planter := MeshInstance3D.new()
 	var planter_mesh := CylinderMesh.new()
-	planter_mesh.top_radius = 0.82
-	planter_mesh.bottom_radius = 0.88
-	planter_mesh.height = 0.12
+	planter_mesh.top_radius = 0.90
+	planter_mesh.bottom_radius = 0.98
+	planter_mesh.height = 0.14
 	planter.mesh = planter_mesh
 	planter.material_override = city_materials["sidewalk"]
 	planter.position.y = 0.08
