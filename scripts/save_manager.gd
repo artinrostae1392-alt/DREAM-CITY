@@ -1,15 +1,51 @@
 extends Node
 
 var active_mode := "offline"
+var active_save_name := "Default"
 var save_paths := {
 	"offline": "user://saves/offline.cfg",
-	"local": "user://saves/local_host.cfg",
+	"local": "user://saves/local/Default.cfg",
 	"online": "user://saves/online_cache.cfg"
 }
 
-func begin_mode(mode: String) -> void:
+func begin_mode(mode: String, save_name: String = "Default") -> void:
 	active_mode = mode if save_paths.has(mode) else "offline"
-	DirAccess.make_dir_recursive_absolute("user://saves")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	if active_mode == "local":
+		set_local_save(save_name)
+
+func set_local_save(save_name: String) -> void:
+	var safe_name := save_name.strip_edges()
+	if safe_name.is_empty():
+		safe_name = "Default"
+	safe_name = safe_name.replace("/", "_").replace("\\", "_").replace(":", "_")
+	safe_name = safe_name.substr(0, 32)
+	active_save_name = safe_name
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves/local"))
+	save_paths["local"] = "user://saves/local/%s.cfg" % safe_name
+	var config := ConfigFile.new()
+	if config.load(save_paths["local"]) != OK:
+		config.set_value("meta", "name", safe_name)
+		config.set_value("meta", "created_unix", Time.get_unix_time_from_system())
+		config.save(save_paths["local"])
+
+func list_local_saves() -> PackedStringArray:
+	var names := PackedStringArray()
+	names.append("Default")
+	var directory := DirAccess.open("user://saves/local")
+	if directory == null:
+		return names
+	directory.list_dir_begin()
+	var file_name := directory.get_next()
+	while not file_name.is_empty():
+		if not directory.current_is_dir() and file_name.to_lower().ends_with(".cfg"):
+			var save_name := file_name.trim_suffix(".cfg")
+			if not names.has(save_name):
+				names.append(save_name)
+		file_name = directory.get_next()
+	directory.list_dir_end()
+	names.sort()
+	return names
 
 func load_player_position(default_position: Vector3) -> Vector3:
 	var config := ConfigFile.new()
@@ -25,6 +61,7 @@ func save_player_position(position: Vector3) -> void:
 	var config := ConfigFile.new()
 	var path: String = save_paths[active_mode]
 	config.load(path)
+	config.set_value("meta", "name", active_save_name if active_mode == "local" else active_mode)
 	config.set_value("world", "player_position", position)
 	config.set_value("world", "last_played_unix", Time.get_unix_time_from_system())
 	config.set_value("world", "mode", active_mode)
@@ -35,6 +72,6 @@ func get_save_description() -> String:
 		"offline":
 			return "ذخیره مستقل آفلاین روی همین دستگاه"
 		"local":
-			return "ذخیره میزبان محلی روی همین دستگاه"
+			return "ذخیره محلی «%s» روی همین دستگاه" % active_save_name
 		_:
 			return "کش موقت آنلاین؛ ذخیره اصلی باید روی سرور انجام شود"
