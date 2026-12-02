@@ -94,42 +94,56 @@ func _create_environment() -> void:
 	var environment := Environment.new()
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#27618f")
-	sky_material.sky_horizon_color = Color("#a9d5e8")
-	sky_material.ground_bottom_color = Color("#263b38")
-	sky_material.ground_horizon_color = Color("#819b91")
+	sky_material.sky_top_color = Color("#174b78")
+	sky_material.sky_horizon_color = Color("#d3e8f0")
+	sky_material.ground_bottom_color = Color("#354b42")
+	sky_material.ground_horizon_color = Color("#a0b7a9")
 	sky_material.sun_angle_max = 18.0
 	sky.sky_material = sky_material
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.05
+	environment.tonemap_exposure = 1.08
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.025
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 1.12
 	environment.fog_enabled = true
 	environment.fog_light_color = Color("#a9c8d6")
-	environment.fog_density = 0.0018
+	environment.fog_density = 0.00125
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
-	environment.ambient_light_energy = 0.95
+	environment.ambient_light_energy = 1.05
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sun.light_energy = 1.15
+	sun.light_energy = 1.25
+	sun.light_color = Color("#fff1dc")
 	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 115.0
+	sun.shadow_bias = 0.035
+	sun.shadow_normal_bias = 1.4
+	sun.light_angular_distance = 0.35
 	add_child(sun)
 
 func _create_city_materials() -> void:
 	city_materials["grass"] = _material(Color(0.30, 0.48, 0.29))
-	city_materials["road"] = _material(Color(0.12, 0.14, 0.16))
-	city_materials["sidewalk"] = _material(Color(0.58, 0.60, 0.59))
+	city_materials["road"] = _material(Color(0.095, 0.115, 0.14), 0.98)
+	city_materials["sidewalk"] = _material(Color(0.64, 0.66, 0.65), 0.96)
 	city_materials["line"] = _material(Color(0.92, 0.86, 0.62))
 	city_materials["trunk"] = _material(Color(0.30, 0.19, 0.11))
 	city_materials["leaf"] = _material(Color(0.16, 0.38, 0.20))
 	city_materials["lamp"] = _material(Color(0.12, 0.13, 0.15))
 	city_materials["window"] = _material(Color(0.12, 0.27, 0.34), 0.18)
-	city_materials["glass"] = _material(Color(0.35, 0.68, 0.78), 0.12)
+	city_materials["glass"] = _material(Color(0.42, 0.73, 0.84), 0.16)
+	city_materials["glass"].metallic = 0.12
+	city_materials["glass"].emission_enabled = true
+	city_materials["glass"].emission = Color(0.08, 0.16, 0.19)
+	city_materials["glass"].emission_energy_multiplier = 0.18
 	city_materials["trim"] = _material(Color(0.91, 0.88, 0.79), 0.72)
 	city_materials["accent"] = _material(Color(0.72, 0.35, 0.20), 0.72)
 	city_materials["building_accents"] = [
@@ -144,7 +158,8 @@ func _create_city_materials() -> void:
 	city_materials["leaf_light"] = _material(Color(0.24, 0.47, 0.25), 0.95)
 	city_materials["park_grass"] = _material(Color(0.22, 0.42, 0.25), 1.0)
 	city_materials["path"] = _material(Color(0.72, 0.68, 0.57), 0.95)
-	city_materials["water"] = _material(Color(0.12, 0.48, 0.66), 0.18)
+	city_materials["water"] = _material(Color(0.10, 0.52, 0.72), 0.14)
+	city_materials["water"].metallic = 0.22
 	city_materials["flower"] = _material(Color(0.88, 0.48, 0.32), 0.8)
 	city_materials["sign"] = _material(Color(0.10, 0.24, 0.30), 0.45)
 	city_materials["buildings"] = [
