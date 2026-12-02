@@ -24,6 +24,7 @@ var current_move_amount := 0.0
 var camera_dragging := false
 var camera_touch_index := -1
 var camera_pitch := deg_to_rad(-12.0)
+var save_clock := 0.0
 
 func _ready() -> void:
 	_add_input_actions()
@@ -34,6 +35,10 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(camera_pivot):
 		camera_pivot.global_position = global_position + Vector3(0, 1.55, 0)
 	animation_clock += delta
+	save_clock += delta
+	if save_clock >= 5.0:
+		save_clock = 0.0
+		_save_position()
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var local_direction := Vector3(input_vector.x, 0.0, input_vector.y)
 	var direction := global_transform.basis * local_direction
@@ -334,3 +339,11 @@ func _create_camera() -> void:
 	camera.current = true
 	camera.fov = 68.0
 	spring.add_child(camera)
+
+func _save_position() -> void:
+	var saves := get_parent().get_node_or_null("SaveManager")
+	if saves != null and saves.has_method("save_player_position"):
+		saves.save_player_position(global_position)
+
+func _exit_tree() -> void:
+	_save_position()
