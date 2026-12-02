@@ -6,9 +6,12 @@ const CREATOR_SCRIPT = preload("res://scripts/character_creator.gd")
 const MODE_MENU_SCRIPT = preload("res://scripts/mode_menu.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save_manager.gd")
 const NPC_SCRIPT = preload("res://scripts/ambient_npc.gd")
+const MULTIPLAYER_SCRIPT = preload("res://scripts/multiplayer_client.gd")
 
 var rng := RandomNumberGenerator.new()
 var city_materials: Dictionary = {}
+var multiplayer_client: Node
+var network_mode := false
 
 func _ready() -> void:
 	var menu := CanvasLayer.new()
@@ -17,12 +20,23 @@ func _ready() -> void:
 	menu.mode_selected.connect(_on_mode_selected)
 	add_child(menu)
 
-func _on_mode_selected(mode: String, npcs_enabled: bool) -> void:
+func _on_mode_selected(mode: String, npcs_enabled: bool, network_options: Dictionary = {}) -> void:
 	var saves := Node.new()
 	saves.name = "SaveManager"
 	saves.set_script(SAVE_MANAGER_SCRIPT)
 	add_child(saves)
 	saves.begin_mode(mode)
+	if mode != "offline":
+		network_mode = true
+		multiplayer_client = Node.new()
+		multiplayer_client.name = "MultiplayerClient"
+		multiplayer_client.set_script(MULTIPLAYER_SCRIPT)
+		add_child(multiplayer_client)
+		multiplayer_client.status_changed.connect(_on_network_status)
+		multiplayer_client.room_joined.connect(_on_room_joined)
+		multiplayer_client.server_message.connect(_on_server_message)
+		multiplayer_client.configure_and_start(network_options)
+		return
 	_create_environment()
 	_create_city_materials()
 	_create_ground_and_roads()
@@ -54,6 +68,7 @@ func _create_pedestrians() -> void:
 	for route in routes:
 		var person := Node3D.new()
 		person.set_script(NPC_SCRIPT)
+		person.add_to_group("ambient_npcs")
 		person.route_start = route[0]
 		person.route_end = route[1]
 		person.global_position = route[0]
@@ -582,3 +597,34 @@ func _create_character_creator() -> void:
 	creator.name = "CharacterCreator"
 	creator.set_script(CREATOR_SCRIPT)
 	add_child(creator)
+
+func _on_network_status(message: String) -> void:
+	print("[DREAM CITY NETWORK] ", message)
+
+func _on_room_joined(data: Dictionary) -> void:
+	var room: Dictionary = data.get("room", {})
+	var settings: Dictionary = room.get("settings", {})
+	var use_npcs := bool(settings.get("npcsEnabled", false))
+	_create_environment()
+	_create_city_materials()
+	_create_ground_and_roads()
+	_create_city_blocks()
+	_create_parked_cars()
+	_create_street_trees()
+	_create_street_lights()
+	_create_crosswalks()
+	_create_street_furniture()
+	if use_npcs:
+		_create_pedestrians()
+	_create_player()
+	_create_hud()
+	_create_character_creator()
+
+func _on_server_message(data: Dictionary) -> void:
+	if data.get("type") == "room_settings":
+		var settings: Dictionary = data.get("settings", {})
+		var enabled := bool(settings.get("npcsEnabled", false))
+		for npc in get_tree().get_nodes_in_group("ambient_npcs"):
+			npc.queue_free()
+		if enabled:
+			_create_pedestrians()
