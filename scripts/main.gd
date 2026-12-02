@@ -643,10 +643,10 @@ func _spawn_remote_player(player_data: Dictionary) -> void:
 	if avatar == null or not is_instance_valid(avatar):
 		avatar = Node3D.new()
 		avatar.set_script(REMOTE_PLAYER_SCRIPT)
-		avatar.display_name = str(player_data.get("name", "Player"))
+		avatar.set("display_name", str(player_data.get("name", "Player")))
 		add_child(avatar)
 		remote_players[player_id] = avatar
-	avatar.set_network_position(_position_from_network(player_data.get("position", {})))
+	avatar.call("set_network_position", _position_from_network(player_data.get("position", {})))
 
 func _on_server_message(data: Dictionary) -> void:
 	match str(data.get("type", "")):
@@ -658,7 +658,7 @@ func _on_server_message(data: Dictionary) -> void:
 			var player_id := str(data.get("playerId", ""))
 			var avatar: Node3D = remote_players.get(player_id)
 			if avatar != null and is_instance_valid(avatar):
-				avatar.set_network_position(_position_from_network(data.get("position", {})))
+				avatar.call("set_network_position", _position_from_network(data.get("position", {})))
 		"player_left":
 			var player_id := str(data.get("playerId", ""))
 			var avatar: Node3D = remote_players.get(player_id)
