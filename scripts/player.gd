@@ -39,6 +39,9 @@ func _physics_process(delta: float) -> void:
 	if save_clock >= 5.0:
 		save_clock = 0.0
 		_save_position()
+		var network := get_parent().get_node_or_null("MultiplayerClient")
+		if network != null and network.has_method("send_position"):
+			network.send_position(global_position)
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var local_direction := Vector3(input_vector.x, 0.0, input_vector.y)
 	var direction := global_transform.basis * local_direction
