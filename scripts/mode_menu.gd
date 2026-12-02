@@ -180,6 +180,11 @@ func _build_local_server_screen() -> void:
 	browser_name_input.text = "Player"
 	browser_name_input.custom_minimum_size.y = 42
 	col.add_child(browser_name_input)
+	browser_password_input = LineEdit.new()
+	browser_password_input.placeholder_text = "رمز اتاق هنگام پیوستن (اگر رمزدار است)"
+	browser_password_input.secret = true
+	browser_password_input.custom_minimum_size.y = 42
+	col.add_child(browser_password_input)
 
 	var save_label := Label.new()
 	save_label.text = "سیو برای این اتاق"
