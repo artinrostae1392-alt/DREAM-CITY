@@ -2,6 +2,9 @@ extends CanvasLayer
 
 signal appearance_requested
 
+var wallet_label: Label
+var dealership_panel: PanelContainer
+
 const JOYSTICK_SCRIPT = preload("res://scripts/joystick.gd")
 
 func _ready() -> void:
@@ -27,6 +30,24 @@ func _ready() -> void:
 	appearance_button.add_theme_font_size_override("font_size", 16)
 	appearance_button.pressed.connect(func(): appearance_requested.emit())
 	root.add_child(appearance_button)
+
+	var showroom_button := Button.new()
+	showroom_button.text = "نمایشگاه خودرو"
+	showroom_button.anchor_left = 1.0
+	showroom_button.anchor_right = 1.0
+	showroom_button.offset_left = -190
+	showroom_button.offset_right = -24
+	showroom_button.offset_top = 76
+	showroom_button.offset_bottom = 122
+	showroom_button.pressed.connect(_open_dealership)
+	root.add_child(showroom_button)
+
+	wallet_label = Label.new()
+	wallet_label.position = Vector2(24, 246)
+	wallet_label.add_theme_font_size_override("font_size", 22)
+	wallet_label.add_theme_color_override("font_color", Color("#ffe08a"))
+	root.add_child(wallet_label)
+	_refresh_wallet()
 
 	var minimap := MiniMap.new()
 	minimap.name = "MiniMap"
@@ -128,3 +149,87 @@ class MiniMap extends Control:
 		style.set_border_width_all(2)
 		style.set_corner_radius_all(12)
 		return style
+
+
+func _process(_delta: float) -> void:
+	_refresh_wallet()
+
+func _refresh_wallet() -> void:
+	if not is_instance_valid(wallet_label):
+		return
+	var saves := get_parent().get_node_or_null("SaveManager")
+	if saves != null:
+		wallet_label.text = "$ %s" % _format_money(int(saves.call("get_cash")))
+
+func _format_money(value: int) -> String:
+	var raw := str(value)
+	var output := ""
+	var count := 0
+	for i in range(raw.length() - 1, -1, -1):
+		output = raw[i] + output
+		count += 1
+		if count % 3 == 0 and i > 0:
+			output = "," + output
+	return output
+
+func _open_dealership() -> void:
+	if is_instance_valid(dealership_panel):
+		dealership_panel.queue_free()
+	dealership_panel = PanelContainer.new()
+	dealership_panel.name = "DealershipPanel"
+	dealership_panel.set_anchors_preset(Control.PRESET_CENTER)
+	dealership_panel.position = Vector2(-270, -230)
+	dealership_panel.size = Vector2(540, 460)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#101d2b")
+	style.border_color = Color("#5d91bd")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(18)
+	dealership_panel.add_theme_stylebox_override("panel", style)
+	add_child(dealership_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	dealership_panel.add_child(content)
+	var heading := Label.new()
+	heading.text = "نمایشگاه مرکزی خودرو"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 25)
+	content.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "خودرو انتخاب کن و با پول داخل بازی بخر"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(subtitle)
+	var saves := get_parent().get_node_or_null("SaveManager")
+	var cars := [
+		{"id":"compact_01","name":"سدان اقتصادی","price":5000,"detail":"کم‌مصرف · مناسب شروع"},
+		{"id":"hatch_02","name":"هاچ‌بک شهری","price":8500,"detail":"چابک · مناسب شهر"},
+		{"id":"sedan_03","name":"سدان خانوادگی","price":14000,"detail":"راحت · صندوق بزرگ"},
+		{"id":"sport_04","name":"کوپه اسپرت","price":24000,"detail":"شتاب بالا · گران‌تر"}
+	]
+	for car in cars:
+		var row := HBoxContainer.new()
+		content.add_child(row)
+		var info := Label.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.text = "%s\n%s  |  $ %s" % [car["name"], car["detail"], _format_money(int(car["price"]))]
+		row.add_child(info)
+		var buy := Button.new()
+		var owned: PackedStringArray = saves.call("get_owned_vehicles") if saves != null else PackedStringArray()
+		buy.text = "خریداری‌شده" if owned.has(str(car["id"])) else "خرید"
+		buy.disabled = owned.has(str(car["id"]))
+		buy.pressed.connect(func():
+			if saves != null and saves.call("purchase_vehicle", str(car["id"]), int(car["price"])):
+				buy.text = "خریداری‌شده"
+				buy.disabled = true
+				_refresh_wallet()
+			else:
+				buy.text = "پول کافی نیست"
+		)
+		row.add_child(buy)
+	var close := Button.new()
+	close.text = "بستن نمایشگاه"
+	close.pressed.connect(func():
+		if is_instance_valid(dealership_panel):
+			dealership_panel.queue_free()
+	)
+	content.add_child(close)
