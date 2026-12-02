@@ -182,7 +182,13 @@ func _create_block(cx: float, cz: float) -> void:
 				height = rng.randf_range(24.0, 32.0)
 			var palette: Array = city_materials["buildings"]
 			var building_mat: StandardMaterial3D = palette[rng.randi_range(0, palette.size() - 1)]
-			_add_building(Vector3(x, height * 0.5, z), Vector3(width, height, depth), building_mat)
+			# Alternate street-facing directions so shop fronts do not all face one way.
+			var building_yaw := 0.0
+			if (ix + iz) % 2 == 0:
+				building_yaw = PI * 0.5 if ix == 0 else -PI * 0.5
+			else:
+				building_yaw = 0.0 if iz == 0 else PI
+			_add_building(Vector3(x, height * 0.5, z), Vector3(width, height, depth), building_mat, building_yaw)
 
 func _create_park(cx: float, cz: float) -> void:
 	# Two landmark green spaces break up the building grid and create recognizable neighborhoods.
@@ -256,10 +262,11 @@ func _add_fountain(pos: Vector3) -> void:
 	water.position = pos + Vector3(0, 1.35, 0)
 	add_child(water)
 
-func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
+func _add_building(pos: Vector3, dimensions: Vector3, mat: Material, yaw: float = 0.0) -> void:
 	var body := StaticBody3D.new()
 	body.name = "DetailedCityBuilding"
 	body.position = pos
+	body.rotation.y = yaw
 	add_child(body)
 
 	var shell := MeshInstance3D.new()
