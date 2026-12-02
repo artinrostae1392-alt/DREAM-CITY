@@ -578,14 +578,17 @@ func _add_box(label: String, pos: Vector3, dimensions: Vector3, mat: Material, c
 		shape_node.shape = shape
 		parent.add_child(shape_node)
 
-func _create_player() -> void:
+func _create_player(spawn_position: Variant = null) -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(0, 1.2, 12)
-	var saves := get_node_or_null("SaveManager")
-	if saves != null:
-		player.position = saves.load_player_position(player.position)
+	if spawn_position is Vector3:
+		player.position = spawn_position
+	else:
+		var saves := get_node_or_null("SaveManager")
+		if saves != null:
+			player.position = saves.load_player_position(player.position)
 	add_child(player)
 
 func _create_hud() -> void:
@@ -618,7 +621,11 @@ func _on_room_joined(data: Dictionary) -> void:
 	_create_street_furniture()
 	if use_npcs:
 		_create_pedestrians()
-	_create_player()
+	var room_world: Dictionary = data.get("world", {})
+	if room_world.has("playerPosition"):
+		_create_player(_position_from_network(room_world.get("playerPosition", {})))
+	else:
+		_create_player()
 	var players: Array = room.get("players", [])
 	for player_data in players:
 		if player_data is Dictionary:
