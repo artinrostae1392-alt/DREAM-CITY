@@ -13,6 +13,7 @@ var host_token := ""
 var is_host := false
 var connected := false
 var _pending_join := false
+var client_id := ""
 
 func _ready() -> void:
 	http = HTTPRequest.new()
@@ -26,6 +27,13 @@ func configure_and_start(options: Dictionary) -> void:
 	if player_name.is_empty():
 		player_name = "Player"
 	player_name = player_name.substr(0, 20)
+	var identity := ConfigFile.new()
+	if identity.load("user://dream_city_identity.cfg") == OK:
+		client_id = str(identity.get_value("identity", "client_id", ""))
+	if client_id.is_empty():
+		client_id = "%08x-%08x-%08x-%08x" % [randi(), randi(), randi(), randi()]
+		identity.set_value("identity", "client_id", client_id)
+		identity.save("user://dream_city_identity.cfg")
 	is_host = bool(options.get("create_room", false))
 	if server_base.is_empty():
 		emit_signal("status_changed", "آدرس سرور وارد نشده است.")
@@ -77,7 +85,7 @@ func _process(_delta: float) -> void:
 	var state := socket.get_ready_state()
 	if state == WebSocketPeer.STATE_OPEN and _pending_join:
 		_pending_join = false
-		var join_data := {"type": "join", "roomId": room_id, "name": player_name}
+		var join_data := {"type": "join", "roomId": room_id, "name": player_name, "clientId": client_id}
 		if not _host_join_token.is_empty():
 			join_data["hostToken"] = _host_join_token
 		socket.send_text(JSON.stringify(join_data))
