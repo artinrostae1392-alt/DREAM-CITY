@@ -361,39 +361,39 @@ func _add_building_archetype(body: Node3D, dimensions: Vector3, mat: Material, a
 		1: # Stepped crown
 			_add_detail_box(body, Vector3(0, roof_y + 0.8, 0), Vector3(w * 0.78, 1.6, d * 0.78), mat)
 			_add_detail_box(body, Vector3(0, roof_y + 1.68, 0), Vector3(w * 0.56, 0.16, d * 0.56), accent)
-	2: # Central rooftop tower
+		2: # Central rooftop tower
 			_add_detail_box(body, Vector3(0, roof_y + 1.65, 0), Vector3(w * 0.42, 3.3, d * 0.48), mat)
 			_add_detail_box(body, Vector3(0, roof_y + 3.34, 0), Vector3(w * 0.50, 0.18, d * 0.56), trim)
-	3: # Twin side wings
+		3: # Twin side wings
 			for side in [-1.0, 1.0]:
 				_add_detail_box(body, Vector3(side * w * 0.30, roof_y + 0.58, 0), Vector3(w * 0.30, 1.16, d * 0.82), mat)
-	4: # Glass-front commercial building
+		4: # Glass-front commercial building
 			_add_detail_box(body, Vector3(0, 0, -d * 0.5 - 0.13), Vector3(w * 0.72, h * 0.78, 0.12), glass)
 			_add_detail_box(body, Vector3(0, roof_y + 0.16, 0), Vector3(w * 0.92, 0.24, d * 1.04), dark)
-	5: # Strong vertical corner pillars and crown
+		5: # Strong vertical corner pillars and crown
 			for side in [-1.0, 1.0]:
 				_add_detail_box(body, Vector3(side * (w * 0.5 - 0.22), 0, -d * 0.5 - 0.12), Vector3(0.34, h + 0.4, 0.30), trim)
 			_add_detail_box(body, Vector3(0, roof_y + 0.34, 0), Vector3(w + 0.55, 0.30, d + 0.45), accent)
-	6: # Offset upper floor / L-shaped impression
+		6: # Offset upper floor / L-shaped impression
 			_add_detail_box(body, Vector3(w * 0.20, roof_y + 0.62, d * 0.16), Vector3(w * 0.62, 1.24, d * 0.62), mat)
-	7: # Rooftop terrace pergola
+		7: # Rooftop terrace pergola
 			_add_detail_box(body, Vector3(0, roof_y + 0.12, 0), Vector3(w * 0.88, 0.18, d * 0.88), accent)
 			for side in [-1.0, 1.0]:
 				for front in [-1.0, 1.0]:
 					_add_detail_box(body, Vector3(side * w * 0.34, roof_y + 0.85, front * d * 0.34), Vector3(0.12, 1.5, 0.12), trim)
 			_add_detail_box(body, Vector3(0, roof_y + 1.62, 0), Vector3(w * 0.78, 0.12, d * 0.78), trim)
-	8: # Rounded-looking front bay using layered narrow panels
+		8: # Rounded-looking front bay using layered narrow panels
 			_add_detail_box(body, Vector3(0, 0.1, -d * 0.5 - 0.18), Vector3(w * 0.42, h * 0.72, 0.20), glass)
 			_add_detail_box(body, Vector3(-w * 0.24, 0.1, -d * 0.5 - 0.20), Vector3(0.18, h * 0.78, 0.24), accent)
 			_add_detail_box(body, Vector3(w * 0.24, 0.1, -d * 0.5 - 0.20), Vector3(0.18, h * 0.78, 0.24), accent)
-	9: # Broad retail podium and narrow upper block
+		9: # Broad retail podium and narrow upper block
 			_add_detail_box(body, Vector3(0, -h * 0.20, 0), Vector3(w + 1.0, h * 0.28, d + 0.8), mat)
 			_add_detail_box(body, Vector3(0, roof_y + 0.45, 0), Vector3(w * 0.62, 0.9, d * 0.66), accent)
-	10: # Twin rooftop utility towers
+		10: # Twin rooftop utility towers
 			for side in [-1.0, 1.0]:
 				_add_detail_box(body, Vector3(side * w * 0.23, roof_y + 0.92, 0), Vector3(w * 0.24, 1.84, d * 0.38), mat)
 				_add_detail_box(body, Vector3(side * w * 0.23, roof_y + 1.88, 0), Vector3(w * 0.28, 0.12, d * 0.42), accent)
-	11: # Deep central entrance frame and roof canopy
+		11: # Deep central entrance frame and roof canopy
 			_add_detail_box(body, Vector3(0, -h * 0.22, -d * 0.5 - 0.24), Vector3(w * 0.54, h * 0.42, 0.20), trim)
 			_add_detail_box(body, Vector3(0, -h * 0.02, -d * 0.5 - 0.42), Vector3(w * 0.72, 0.20, 0.76), accent)
 
