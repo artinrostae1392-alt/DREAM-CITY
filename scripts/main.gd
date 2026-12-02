@@ -57,6 +57,7 @@ func _launch_offline_world() -> void:
 	_create_city_materials()
 	_create_ground_and_roads()
 	_create_city_blocks()
+	_create_dealership_landmark()
 	_create_parked_cars()
 	_create_street_trees()
 	_create_street_lights()
@@ -854,3 +855,33 @@ func _on_server_message(data: Dictionary) -> void:
 				npc.queue_free()
 			if enabled:
 				_create_pedestrians()
+
+
+func _create_dealership_landmark() -> void:
+	var building := Node3D.new()
+	building.name = "CentralCarDealership"
+	building.position = Vector3(82.0, 0.0, -82.0)
+	add_child(building)
+	var facade := _material(Color("#263f58"), 0.72)
+	var glass := _material(Color("#82c8df"), 0.18)
+	var trim := _material(Color("#e6b95e"), 0.45)
+	var floor_mat := _material(Color("#aeb9c1"), 0.8)
+	_add_detail_box(building, Vector3(0, 2.2, 0), Vector3(17, 4.4, 11), facade)
+	_add_detail_box(building, Vector3(0, 1.75, -5.58), Vector3(13.5, 3.2, 0.12), glass)
+	_add_detail_box(building, Vector3(0, 4.55, -5.72), Vector3(17.4, 0.35, 0.28), trim)
+	_add_detail_box(building, Vector3(0, 0.16, 0), Vector3(18, 0.32, 12), floor_mat)
+	var sign := Label3D.new()
+	sign.text = "DREAM AUTO"
+	sign.font_size = 64
+	sign.pixel_size = 0.012
+	sign.position = Vector3(0, 4.05, -5.82)
+	sign.modulate = Color("#ffe39a")
+	sign.outline_size = 8
+	building.add_child(sign)
+	var entrance := _add_detail_box(building, Vector3(0, 1.55, -5.68), Vector3(2.4, 3.0, 0.16), trim)
+	for x in [-5.0, 0.0, 5.0]:
+		var display_car := Node3D.new()
+		display_car.position = Vector3(x, 0.18, 2.2)
+		building.add_child(display_car)
+		_add_detail_box(display_car, Vector3(0, 0.55, 0), Vector3(3.0, 0.58, 1.45), trim if x == 0.0 else facade)
+		_add_detail_box(display_car, Vector3(0, 0.98, 0.08), Vector3(1.55, 0.48, 1.18), glass)
