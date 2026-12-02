@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+signal finished
+
 const PREVIEW_SCRIPT = preload("res://scripts/avatar_preview.gd")
 
 var player_name := "Alex"
@@ -15,6 +17,7 @@ var preview: Node3D
 var preview_rect := Rect2()
 var dragging_preview := false
 var last_drag_x := 0.0
+var editing_existing := false
 
 var skin_colors := [Color("#f4d0ad"), Color("#d9a77d"), Color("#b97952"), Color("#875536"), Color("#593923")]
 var hair_colors := [Color("#2b211b"), Color("#6a4027"), Color("#d5b16b"), Color("#242b35"), Color("#8a3434")]
@@ -34,6 +37,7 @@ var option_names := {
 }
 
 func _ready() -> void:
+	_load_saved_appearance()
 	_build_screen()
 	_update_preview()
 
@@ -58,6 +62,21 @@ func _input(event: InputEvent) -> void:
 		if is_instance_valid(preview):
 			preview.rotation.y += (event.position.x - last_drag_x) * 0.012
 		last_drag_x = event.position.x
+
+func _load_saved_appearance() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://dream_city_character.cfg") != OK:
+		return
+	editing_existing = true
+	player_name = str(config.get_value("character", "name", player_name))
+	style_index = clampi(int(config.get_value("character", "style", 0)), 0, 1)
+	skin_index = clampi(int(config.get_value("character", "skin", 1)), 0, skin_colors.size() - 1)
+	hair_index = clampi(int(config.get_value("character", "hair", 0)), 0, 2)
+	hair_color_index = clampi(int(config.get_value("character", "hair_color", 0)), 0, hair_colors.size() - 1)
+	eye_index = clampi(int(config.get_value("character", "eyes", 0)), 0, eye_colors.size() - 1)
+	outfit_index = clampi(int(config.get_value("character", "outfit", 0)), 0, outfit_colors.size() - 1)
+	pants_index = clampi(int(config.get_value("character", "pants", 0)), 0, pants_colors.size() - 1)
+	shoes_index = clampi(int(config.get_value("character", "shoes", 0)), 0, shoes_colors.size() - 1)
 
 func _build_screen() -> void:
 	var root := Control.new()
@@ -140,7 +159,7 @@ func _build_screen() -> void:
 
 	panel.add_child(_label("برای چرخاندن شخصیت، روی تصویر بکش.", 560, 480, 14, Color("#a9bed1")))
 	var enter := Button.new()
-	enter.text = "ذخیره و ورود به شهر  ←"
+	enter.text = "ذخیره تغییرات و بازگشت" if editing_existing else "ذخیره و ورود به شهر  ←"
 	enter.position = Vector2(850, 520)
 	enter.size = Vector2(320, 46)
 	enter.add_theme_font_size_override("font_size", 18)
@@ -222,6 +241,7 @@ func _finish_creation() -> void:
 	config.set_value("character", "shoes", shoes_index)
 	var error := config.save("user://dream_city_character.cfg")
 	if error == OK:
+		finished.emit()
 		queue_free()
 	else:
 		push_error("Could not save character configuration.")
