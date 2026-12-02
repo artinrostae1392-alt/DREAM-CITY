@@ -50,6 +50,11 @@ func _create_city_materials() -> void:
 	city_materials["accent"] = _material(Color(0.72, 0.35, 0.20), 0.72)
 	city_materials["roof"] = _material(Color(0.28, 0.31, 0.33), 0.88)
 	city_materials["leaf_light"] = _material(Color(0.24, 0.47, 0.25), 0.95)
+	city_materials["park_grass"] = _material(Color(0.22, 0.42, 0.25), 1.0)
+	city_materials["path"] = _material(Color(0.72, 0.68, 0.57), 0.95)
+	city_materials["water"] = _material(Color(0.12, 0.48, 0.66), 0.18)
+	city_materials["flower"] = _material(Color(0.88, 0.48, 0.32), 0.8)
+	city_materials["sign"] = _material(Color(0.10, 0.24, 0.30), 0.45)
 	city_materials["buildings"] = [
 		_material(Color(0.72, 0.70, 0.64)),
 		_material(Color(0.77, 0.78, 0.75)),
@@ -93,7 +98,10 @@ func _create_city_blocks() -> void:
 	var block_centers := [-60.0, -20.0, 20.0, 60.0]
 	for cx in block_centers:
 		for cz in block_centers:
-			_create_block(cx, cz)
+			if (cx == -60.0 and cz == -60.0) or (cx == 60.0 and cz == 60.0):
+				_create_park(cx, cz)
+			else:
+				_create_block(cx, cz)
 
 func _create_block(cx: float, cz: float) -> void:
 	for ix in range(2):
@@ -108,6 +116,78 @@ func _create_block(cx: float, cz: float) -> void:
 			var palette: Array = city_materials["buildings"]
 			var building_mat: StandardMaterial3D = palette[rng.randi_range(0, palette.size() - 1)]
 			_add_building(Vector3(x, height * 0.5, z), Vector3(width, height, depth), building_mat)
+
+func _create_park(cx: float, cz: float) -> void:
+	# Two landmark green spaces break up the building grid and create recognizable neighborhoods.
+	_add_box("ParkLawn", Vector3(cx, 0.045, cz), Vector3(30.0, 0.12, 30.0), city_materials["park_grass"])
+	_add_box("ParkPath_NS", Vector3(cx, 0.12, cz), Vector3(3.0, 0.08, 29.0), city_materials["path"])
+	_add_box("ParkPath_EW", Vector3(cx, 0.13, cz), Vector3(29.0, 0.08, 3.0), city_materials["path"])
+	_add_box("ParkPlaza", Vector3(cx, 0.18, cz), Vector3(8.0, 0.12, 8.0), city_materials["sidewalk"])
+	_add_fountain(Vector3(cx, 0.25, cz))
+
+	for side in [-1.0, 1.0]:
+		for offset in [-9.0, 9.0]:
+			_add_tree(Vector3(cx + offset, 0.0, cz + side * 11.0))
+			_add_tree(Vector3(cx + side * 11.0, 0.0, cz + offset))
+		_add_bench(Vector3(cx + side * 5.2, 0.0, cz + side * 5.2), side * PI * 0.25)
+
+	for flower_index in range(8):
+		var angle := float(flower_index) * TAU / 8.0
+		var flower_pos := Vector3(cx + cos(angle) * 6.0, 0.22, cz + sin(angle) * 6.0)
+		var bed := MeshInstance3D.new()
+		var bed_mesh := CylinderMesh.new()
+		bed_mesh.top_radius = 1.0
+		bed_mesh.bottom_radius = 1.0
+		bed_mesh.height = 0.18
+		bed.mesh = bed_mesh
+		bed.material_override = city_materials["path"]
+		bed.position = flower_pos
+		add_child(bed)
+		var bloom := MeshInstance3D.new()
+		var bloom_mesh := SphereMesh.new()
+		bloom_mesh.radius = 0.38
+		bloom_mesh.height = 0.42
+		bloom.mesh = bloom_mesh
+		bloom.material_override = city_materials["flower"]
+		bloom.position = flower_pos + Vector3(0, 0.42, 0)
+		add_child(bloom)
+
+func _add_fountain(pos: Vector3) -> void:
+	var base := MeshInstance3D.new()
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 2.5
+	base_mesh.bottom_radius = 2.8
+	base_mesh.height = 0.45
+	base.mesh = base_mesh
+	base.material_override = city_materials["trim"]
+	base.position = pos
+	add_child(base)
+	var pool := MeshInstance3D.new()
+	var pool_mesh := CylinderMesh.new()
+	pool_mesh.top_radius = 2.15
+	pool_mesh.bottom_radius = 2.15
+	pool_mesh.height = 0.12
+	pool.mesh = pool_mesh
+	pool.material_override = city_materials["water"]
+	pool.position = pos + Vector3(0, 0.27, 0)
+	add_child(pool)
+	var center := MeshInstance3D.new()
+	var center_mesh := CylinderMesh.new()
+	center_mesh.top_radius = 0.48
+	center_mesh.bottom_radius = 0.68
+	center_mesh.height = 1.0
+	center.mesh = center_mesh
+	center.material_override = city_materials["trim"]
+	center.position = pos + Vector3(0, 0.72, 0)
+	add_child(center)
+	var water := MeshInstance3D.new()
+	var water_mesh := SphereMesh.new()
+	water_mesh.radius = 0.38
+	water_mesh.height = 0.76
+	water.mesh = water_mesh
+	water.material_override = city_materials["water"]
+	water.position = pos + Vector3(0, 1.35, 0)
+	add_child(water)
 
 func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var body := StaticBody3D.new()
