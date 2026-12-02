@@ -73,10 +73,15 @@ jobs:
           mkdir -p build
           ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "Android" build/DREAM_CITY.apk
 
-      - name: Upload APK
+      - name: Package APK into ZIP
+        run: |
+          cd build
+          zip -9 DREAM_CITY-Android.zip DREAM_CITY.apk
+
+      - name: Upload ZIP package
         uses: actions/upload-artifact@v4
         with:
-          name: DREAM-CITY-Android-APK
-          path: build/DREAM_CITY.apk
+          name: DREAM-CITY-Android-ZIP
+          path: build/DREAM_CITY-Android.zip
           if-no-files-found: error
           retention-days: 14
