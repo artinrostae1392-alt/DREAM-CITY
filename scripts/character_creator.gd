@@ -188,7 +188,8 @@ func _add_option(parent: Control, title: String, key: String, x: float, y: float
 	button.add_theme_color_override("font_color", Color("#f4f7fb"))
 	button.add_theme_stylebox_override("normal", _option_style())
 	button.add_theme_stylebox_override("hover", _option_style(Color("#2a4562")))
-	button.text = str(option_names[key][0]) + "   ◀"
+	var selected := _selected_index(key)
+	button.text = str(option_names[key][selected]) + "   ◀"
 	button.pressed.connect(func(): _cycle_option(key, button))
 	parent.add_child(button)
 
@@ -197,6 +198,18 @@ func _option_style(color: Color = Color("#263b54")) -> StyleBoxFlat:
 	style.bg_color = color
 	style.set_corner_radius_all(9)
 	return style
+
+func _selected_index(key: String) -> int:
+	match key:
+		"style": return style_index
+		"skin": return skin_index
+		"hair": return hair_index
+		"hair_color": return hair_color_index
+		"eyes": return eye_index
+		"outfit": return outfit_index
+		"pants": return pants_index
+		"shoes": return shoes_index
+	return 0
 
 func _cycle_option(key: String, button: Button) -> void:
 	match key:
