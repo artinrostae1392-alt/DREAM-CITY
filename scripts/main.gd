@@ -42,7 +42,12 @@ func _create_city_materials() -> void:
 	city_materials["trunk"] = _material(Color(0.30, 0.19, 0.11))
 	city_materials["leaf"] = _material(Color(0.16, 0.38, 0.20))
 	city_materials["lamp"] = _material(Color(0.12, 0.13, 0.15))
-	city_materials["window"] = _material(Color(0.34, 0.64, 0.76), 0.15)
+	city_materials["window"] = _material(Color(0.12, 0.27, 0.34), 0.18)
+	city_materials["glass"] = _material(Color(0.35, 0.68, 0.78), 0.12)
+	city_materials["trim"] = _material(Color(0.91, 0.88, 0.79), 0.72)
+	city_materials["accent"] = _material(Color(0.72, 0.35, 0.20), 0.72)
+	city_materials["roof"] = _material(Color(0.28, 0.31, 0.33), 0.88)
+	city_materials["leaf_light"] = _material(Color(0.24, 0.47, 0.25), 0.95)
 	city_materials["buildings"] = [
 		_material(Color(0.72, 0.70, 0.64)),
 		_material(Color(0.77, 0.78, 0.75)),
@@ -98,16 +103,16 @@ func _create_block(cx: float, cz: float) -> void:
 
 func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var body := StaticBody3D.new()
-	body.name = "CityBuilding"
+	body.name = "DetailedCityBuilding"
 	body.position = pos
 	add_child(body)
 
-	var mesh_instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	mesh_instance.mesh = mesh
-	mesh_instance.material_override = mat
-	body.add_child(mesh_instance)
+	var shell := MeshInstance3D.new()
+	var shell_mesh := BoxMesh.new()
+	shell_mesh.size = dimensions
+	shell.mesh = shell_mesh
+	shell.material_override = mat
+	body.add_child(shell)
 
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -115,17 +120,44 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 
-	# Simple front-facing windows keep the city readable without external textures.
-	var floors := int(dimensions.y / 3.2)
-	for floor_index in range(min(floors, 7)):
-		for column in range(2):
-			var window := MeshInstance3D.new()
-			var window_mesh := BoxMesh.new()
-			window_mesh.size = Vector3(1.35, 1.05, 0.10)
-			window.mesh = window_mesh
-			window.material_override = city_materials["window"]
-			window.position = Vector3(-dimensions.x * 0.22 + column * dimensions.x * 0.44, -dimensions.y * 0.5 + 2.0 + floor_index * 3.0, -dimensions.z * 0.5 - 0.06)
-			body.add_child(window)
+	var floors := max(1, int(dimensions.y / 3.1))
+	var columns := 2 if dimensions.x < 9.5 else 3
+	var front_z := -dimensions.z * 0.5 - 0.075
+
+	# A contrasting ground floor makes buildings feel like real shops and lobbies.
+	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 1.35, front_z), Vector3(dimensions.x * 0.88, 2.45, 0.12), city_materials["window"])
+	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 2.72, front_z - 0.10), Vector3(dimensions.x * 0.98, 0.16, 0.28), city_materials["accent"])
+	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 1.05, front_z - 0.09), Vector3(1.0, 2.1, 0.16), city_materials["trim"])
+
+	# Repeated framed windows, with subtle sill and lintel details.
+	for floor_index in range(1, floors):
+		var y := -dimensions.y * 0.5 + 2.0 + float(floor_index) * 3.0
+		for column in range(columns):
+			var x := (float(column) - float(columns - 1) * 0.5) * (dimensions.x / float(columns))
+			var window_width := min(1.65, dimensions.x / float(columns) * 0.55)
+			_add_detail_box(body, Vector3(x, y, front_z), Vector3(window_width + 0.18, 1.55, 0.13), city_materials["trim"])
+			_add_detail_box(body, Vector3(x, y, front_z - 0.085), Vector3(window_width, 1.34, 0.08), city_materials["glass"])
+			_add_detail_box(body, Vector3(x, y - 0.78, front_z - 0.12), Vector3(window_width + 0.24, 0.10, 0.24), city_materials["trim"])
+			if floor_index % 2 == 0 and rng.randf() > 0.48:
+				_add_detail_box(body, Vector3(x, y - 0.98, front_z - 0.34), Vector3(window_width + 0.55, 0.12, 0.72), city_materials["roof"])
+
+	# Strong roofline and a small rooftop structure break up the box silhouette.
+	_add_detail_box(body, Vector3(0, dimensions.y * 0.5 + 0.12, 0), Vector3(dimensions.x + 0.35, 0.24, dimensions.z + 0.35), city_materials["trim"])
+	_add_detail_box(body, Vector3(0, dimensions.y * 0.5 + 0.85, 0), Vector3(dimensions.x * 0.42, 1.25, dimensions.z * 0.42), mat)
+	_add_detail_box(body, Vector3(0, dimensions.y * 0.5 + 1.52, 0), Vector3(dimensions.x * 0.48, 0.12, dimensions.z * 0.48), city_materials["roof"])
+
+	# Vertical facade trims add depth and a more intentional architectural rhythm.
+	for side in [-1.0, 1.0]:
+		_add_detail_box(body, Vector3(side * (dimensions.x * 0.5 - 0.16), 0, front_z - 0.04), Vector3(0.18, dimensions.y, 0.18), city_materials["trim"])
+
+func _add_detail_box(parent: Node3D, pos: Vector3, dimensions: Vector3, mat: Material) -> void:
+	var detail := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	detail.mesh = mesh
+	detail.material_override = mat
+	detail.position = pos
+	parent.add_child(detail)
 
 func _create_street_trees() -> void:
 	for road_index in range(-2, 3):
@@ -146,22 +178,39 @@ func _add_tree(pos: Vector3) -> void:
 
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.22
-	trunk_mesh.bottom_radius = 0.32
-	trunk_mesh.height = 2.3
+	trunk_mesh.top_radius = 0.16
+	trunk_mesh.bottom_radius = 0.25
+	trunk_mesh.height = 2.7
 	trunk.mesh = trunk_mesh
 	trunk.material_override = city_materials["trunk"]
-	trunk.position.y = 1.15
+	trunk.position.y = 1.35
 	tree.add_child(trunk)
 
-	var crown := MeshInstance3D.new()
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 1.35
-	crown_mesh.height = 2.6
-	crown.mesh = crown_mesh
-	crown.material_override = city_materials["leaf"]
-	crown.position.y = 3.0
-	tree.add_child(crown)
+	# Layered foliage gives each tree a fuller, less geometric silhouette.
+	for i in range(5):
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 1.0 if i == 0 else rng.randf_range(0.72, 0.92)
+		crown_mesh.height = crown_mesh.radius * 1.9
+		crown.mesh = crown_mesh
+		crown.material_override = city_materials["leaf"] if i % 2 == 0 else city_materials["leaf_light"]
+		if i == 0:
+			crown.position = Vector3(0, 3.35, 0)
+		else:
+			var angle := float(i - 1) * TAU / 4.0
+			crown.position = Vector3(cos(angle) * 0.58, 3.0 + rng.randf_range(-0.12, 0.32), sin(angle) * 0.58)
+		tree.add_child(crown)
+
+	# A small planting ring visually connects the tree to the sidewalk.
+	var planter := MeshInstance3D.new()
+	var planter_mesh := CylinderMesh.new()
+	planter_mesh.top_radius = 0.82
+	planter_mesh.bottom_radius = 0.82
+	planter_mesh.height = 0.12
+	planter.mesh = planter_mesh
+	planter.material_override = city_materials["sidewalk"]
+	planter.position.y = 0.08
+	tree.add_child(planter)
 
 func _create_street_lights() -> void:
 	for road_index in range(-2, 3):
