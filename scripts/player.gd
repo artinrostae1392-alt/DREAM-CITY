@@ -147,6 +147,10 @@ func _create_character() -> void:
 	var collar := BoxMesh.new()
 	collar.size = Vector3(0.30, 0.10, 0.12)
 	_add_part(torso_pivot, collar, Vector3(0, 0.44, -0.30), white_mat)
+	var lapel := BoxMesh.new()
+	lapel.size = Vector3(0.12, 0.34, 0.055)
+	_add_part(torso_pivot, lapel, Vector3(-0.12, 0.27, -0.355), white_mat, Vector3(1, 1, 0.8))
+	_add_part(torso_pivot, lapel, Vector3(0.12, 0.27, -0.355), white_mat, Vector3(1, 1, 0.8))
 	var shirt_detail := BoxMesh.new()
 	shirt_detail.size = Vector3(0.10, 0.26, 0.035)
 	_add_part(torso_pivot, shirt_detail, Vector3(0, 0.05, -0.375), _material(Color("#e8c66b")))
@@ -163,6 +167,15 @@ func _create_character() -> void:
 		forearm.radius = 0.105
 		forearm.height = 0.40
 		_add_part(arm_pivot, forearm, Vector3(0, -0.55, 0), skin_mat)
+		var cuff := CylinderMesh.new()
+		cuff.top_radius = 0.112
+		cuff.bottom_radius = 0.112
+		cuff.height = 0.10
+		_add_part(arm_pivot, cuff, Vector3(0, -0.72, 0), outfit_mat)
+		var hand := SphereMesh.new()
+		hand.radius = 0.105
+		hand.height = 0.19
+		_add_part(arm_pivot, hand, Vector3(0, -0.82, -0.015), skin_mat)
 
 	# Neck and head.
 	var neck := CylinderMesh.new()
@@ -245,12 +258,14 @@ func _create_character() -> void:
 	left_foot_pivot = _make_limb_pivot(left_knee_pivot, Vector3(0, -0.44, 0))
 	right_foot_pivot = _make_limb_pivot(right_knee_pivot, Vector3(0, -0.44, 0))
 	for foot_pivot in [left_foot_pivot, right_foot_pivot]:
-		var shoe := BoxMesh.new()
-		shoe.size = Vector3(0.30, 0.17, 0.48)
-		_add_part(foot_pivot, shoe, Vector3(0, -0.02, -0.08), shoes_mat)
-		var sole := BoxMesh.new()
-		sole.size = Vector3(0.31, 0.045, 0.49)
-		_add_part(foot_pivot, sole, Vector3(0, -0.105, -0.08), dark_mat)
+		var shoe := SphereMesh.new()
+		shoe.radius = 0.24
+		shoe.height = 0.28
+		_add_part(foot_pivot, shoe, Vector3(0, -0.02, -0.12), shoes_mat, Vector3(0.72, 0.72, 1.28))
+		var sole := SphereMesh.new()
+		sole.radius = 0.235
+		sole.height = 0.12
+		_add_part(foot_pivot, sole, Vector3(0, -0.105, -0.12), dark_mat, Vector3(0.74, 0.48, 1.30))
 
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
