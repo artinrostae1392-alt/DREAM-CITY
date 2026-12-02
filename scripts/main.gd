@@ -268,7 +268,9 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var floors: int = max(1, int(dimensions.y / 3.15))
 	var columns: int = 2 if dimensions.x < 9.5 else 3
 	var front_z := -dimensions.z * 0.5 - 0.09
-	var style := rng.randi_range(0, 3)
+	var archetype := rng.randi_range(0, 11)
+	var style := archetype % 4
+	_add_building_archetype(body, dimensions, mat, archetype)
 	var accent: Material = city_materials["accent"] if style == 0 else city_materials["trim"]
 	var glass: Material = city_materials["glass"]
 	var dark_glass: Material = city_materials["window"]
@@ -339,6 +341,62 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	_add_detail_box(body, Vector3(0, roof_y + 0.74, 0), Vector3(dimensions.x * 0.40, 1.05, dimensions.z * 0.40), mat)
 	_add_detail_box(body, Vector3(0, roof_y + 1.30, 0), Vector3(dimensions.x * 0.44, 0.12, dimensions.z * 0.44), city_materials["roof"])
 	_add_detail_box(body, Vector3(dimensions.x * 0.29, roof_y + 0.42, dimensions.z * 0.25), Vector3(0.85, 0.52, 0.72), city_materials["roof"])
+
+
+func _add_building_archetype(body: Node3D, dimensions: Vector3, mat: Material, archetype: int) -> void:
+	# Twelve distinct architectural silhouettes. These are deliberately low-poly
+	# and use shared materials/box meshes to keep mobile rendering lightweight.
+	var w := dimensions.x
+	var h := dimensions.y
+	var d := dimensions.z
+	var roof_y := h * 0.5
+	var accent: Material = city_materials["accent"]
+	var trim: Material = city_materials["trim"]
+	var glass: Material = city_materials["glass"]
+	var dark: Material = city_materials["roof"]
+	match archetype:
+		0: # Corner landmark tower
+			_add_detail_box(body, Vector3(w * 0.31, roof_y + 1.15, -d * 0.24), Vector3(w * 0.30, 2.3, d * 0.42), mat)
+			_add_detail_box(body, Vector3(w * 0.31, roof_y + 2.34, -d * 0.24), Vector3(w * 0.36, 0.16, d * 0.48), accent)
+		1: # Stepped crown
+			_add_detail_box(body, Vector3(0, roof_y + 0.8, 0), Vector3(w * 0.78, 1.6, d * 0.78), mat)
+			_add_detail_box(body, Vector3(0, roof_y + 1.68, 0), Vector3(w * 0.56, 0.16, d * 0.56), accent)
+	2: # Central rooftop tower
+			_add_detail_box(body, Vector3(0, roof_y + 1.65, 0), Vector3(w * 0.42, 3.3, d * 0.48), mat)
+			_add_detail_box(body, Vector3(0, roof_y + 3.34, 0), Vector3(w * 0.50, 0.18, d * 0.56), trim)
+	3: # Twin side wings
+			for side in [-1.0, 1.0]:
+				_add_detail_box(body, Vector3(side * w * 0.30, roof_y + 0.58, 0), Vector3(w * 0.30, 1.16, d * 0.82), mat)
+	4: # Glass-front commercial building
+			_add_detail_box(body, Vector3(0, 0, -d * 0.5 - 0.13), Vector3(w * 0.72, h * 0.78, 0.12), glass)
+			_add_detail_box(body, Vector3(0, roof_y + 0.16, 0), Vector3(w * 0.92, 0.24, d * 1.04), dark)
+	5: # Strong vertical corner pillars and crown
+			for side in [-1.0, 1.0]:
+				_add_detail_box(body, Vector3(side * (w * 0.5 - 0.22), 0, -d * 0.5 - 0.12), Vector3(0.34, h + 0.4, 0.30), trim)
+			_add_detail_box(body, Vector3(0, roof_y + 0.34, 0), Vector3(w + 0.55, 0.30, d + 0.45), accent)
+	6: # Offset upper floor / L-shaped impression
+			_add_detail_box(body, Vector3(w * 0.20, roof_y + 0.62, d * 0.16), Vector3(w * 0.62, 1.24, d * 0.62), mat)
+	7: # Rooftop terrace pergola
+			_add_detail_box(body, Vector3(0, roof_y + 0.12, 0), Vector3(w * 0.88, 0.18, d * 0.88), accent)
+			for side in [-1.0, 1.0]:
+				for front in [-1.0, 1.0]:
+					_add_detail_box(body, Vector3(side * w * 0.34, roof_y + 0.85, front * d * 0.34), Vector3(0.12, 1.5, 0.12), trim)
+			_add_detail_box(body, Vector3(0, roof_y + 1.62, 0), Vector3(w * 0.78, 0.12, d * 0.78), trim)
+	8: # Rounded-looking front bay using layered narrow panels
+			_add_detail_box(body, Vector3(0, 0.1, -d * 0.5 - 0.18), Vector3(w * 0.42, h * 0.72, 0.20), glass)
+			_add_detail_box(body, Vector3(-w * 0.24, 0.1, -d * 0.5 - 0.20), Vector3(0.18, h * 0.78, 0.24), accent)
+			_add_detail_box(body, Vector3(w * 0.24, 0.1, -d * 0.5 - 0.20), Vector3(0.18, h * 0.78, 0.24), accent)
+	9: # Broad retail podium and narrow upper block
+			_add_detail_box(body, Vector3(0, -h * 0.20, 0), Vector3(w + 1.0, h * 0.28, d + 0.8), mat)
+			_add_detail_box(body, Vector3(0, roof_y + 0.45, 0), Vector3(w * 0.62, 0.9, d * 0.66), accent)
+	10: # Twin rooftop utility towers
+			for side in [-1.0, 1.0]:
+				_add_detail_box(body, Vector3(side * w * 0.23, roof_y + 0.92, 0), Vector3(w * 0.24, 1.84, d * 0.38), mat)
+				_add_detail_box(body, Vector3(side * w * 0.23, roof_y + 1.88, 0), Vector3(w * 0.28, 0.12, d * 0.42), accent)
+	11: # Deep central entrance frame and roof canopy
+			_add_detail_box(body, Vector3(0, -h * 0.22, -d * 0.5 - 0.24), Vector3(w * 0.54, h * 0.42, 0.20), trim)
+			_add_detail_box(body, Vector3(0, -h * 0.02, -d * 0.5 - 0.42), Vector3(w * 0.72, 0.20, 0.76), accent)
+
 
 func _add_detail_box(parent: Node3D, pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var detail := MeshInstance3D.new()
