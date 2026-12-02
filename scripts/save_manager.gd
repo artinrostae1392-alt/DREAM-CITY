@@ -86,3 +86,42 @@ func get_save_description() -> String:
 			return "ذخیره محلی «%s» روی همین دستگاه" % active_save_name
 		_:
 			return "کش موقت آنلاین؛ ذخیره اصلی باید روی سرور انجام شود"
+
+
+func get_cash() -> int:
+	var config := ConfigFile.new()
+	config.load(save_paths[active_mode])
+	return int(config.get_value("economy", "cash", 15000))
+
+func add_cash(amount: int) -> void:
+	if amount <= 0:
+		return
+	var config := ConfigFile.new()
+	config.load(save_paths[active_mode])
+	config.set_value("economy", "cash", get_cash() + amount)
+	config.save(save_paths[active_mode])
+
+func get_owned_vehicles() -> PackedStringArray:
+	var config := ConfigFile.new()
+	config.load(save_paths[active_mode])
+	var owned: Variant = config.get_value("garage", "vehicles", PackedStringArray())
+	if owned is PackedStringArray:
+		return owned
+	if owned is Array:
+		var result := PackedStringArray()
+		for item in owned:
+			result.append(str(item))
+		return result
+	return PackedStringArray()
+
+func purchase_vehicle(vehicle_id: String, price: int) -> bool:
+	if price <= 0 or get_owned_vehicles().has(vehicle_id) or get_cash() < price:
+		return false
+	var config := ConfigFile.new()
+	config.load(save_paths[active_mode])
+	config.set_value("economy", "cash", get_cash() - price)
+	var owned := get_owned_vehicles()
+	owned.append(vehicle_id)
+	config.set_value("garage", "vehicles", owned)
+	config.save(save_paths[active_mode])
+	return true
