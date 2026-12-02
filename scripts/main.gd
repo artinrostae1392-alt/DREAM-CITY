@@ -265,42 +265,46 @@ func _add_tree(pos: Vector3) -> void:
 	var tree := Node3D.new()
 	tree.position = pos
 	add_child(tree)
-
-	var trunk := MeshInstance3D.new()
-	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.16
-	trunk_mesh.bottom_radius = 0.25
-	trunk_mesh.height = 2.7
-	trunk.mesh = trunk_mesh
-	trunk.material_override = city_materials["trunk"]
-	trunk.position.y = 1.35
-	tree.add_child(trunk)
-
-	# Layered foliage gives each tree a fuller, less geometric silhouette.
-	for i in range(5):
+	var bark := city_materials["trunk"]
+	var leaf_dark := city_materials["leaf"]
+	var leaf_light := city_materials["leaf_light"]
+	# Tapered trunk with visible branching.
+	_add_detail_cylinder(tree, Vector3(0, 1.45, 0), 0.12, 0.27, 2.9, bark)
+	_add_detail_cylinder(tree, Vector3(-0.35, 2.55, 0), 0.055, 0.11, 1.45, bark, Vector3(0, 0, -0.55))
+	_add_detail_cylinder(tree, Vector3(0.34, 2.65, 0.05), 0.055, 0.11, 1.35, bark, Vector3(0, 0, 0.55))
+	# Soft, overlapping crowns form a broad natural canopy instead of a single geometric ball.
+	for i in range(8):
 		var crown := MeshInstance3D.new()
 		var crown_mesh := SphereMesh.new()
-		crown_mesh.radius = 1.0 if i == 0 else rng.randf_range(0.72, 0.92)
-		crown_mesh.height = crown_mesh.radius * 1.9
+		crown_mesh.radius = rng.randf_range(0.68, 0.92)
+		crown_mesh.height = crown_mesh.radius * rng.randf_range(1.35, 1.65)
 		crown.mesh = crown_mesh
-		crown.material_override = city_materials["leaf"] if i % 2 == 0 else city_materials["leaf_light"]
-		if i == 0:
-			crown.position = Vector3(0, 3.35, 0)
-		else:
-			var angle := float(i - 1) * TAU / 4.0
-			crown.position = Vector3(cos(angle) * 0.58, 3.0 + rng.randf_range(-0.12, 0.32), sin(angle) * 0.58)
+		crown.material_override = leaf_dark if i % 3 == 0 else leaf_light
+		var angle := float(i) * TAU / 7.0
+		crown.position = Vector3(cos(angle) * rng.randf_range(0.42, 0.72), 3.25 + rng.randf_range(-0.22, 0.48), sin(angle) * rng.randf_range(0.42, 0.72))
+		crown.scale = Vector3(rng.randf_range(0.9, 1.15), 1.0, rng.randf_range(0.9, 1.15))
 		tree.add_child(crown)
-
-	# A small planting ring visually connects the tree to the sidewalk.
 	var planter := MeshInstance3D.new()
 	var planter_mesh := CylinderMesh.new()
 	planter_mesh.top_radius = 0.82
-	planter_mesh.bottom_radius = 0.82
+	planter_mesh.bottom_radius = 0.88
 	planter_mesh.height = 0.12
 	planter.mesh = planter_mesh
 	planter.material_override = city_materials["sidewalk"]
 	planter.position.y = 0.08
 	tree.add_child(planter)
+
+func _add_detail_cylinder(parent: Node3D, pos: Vector3, top_radius: float, bottom_radius: float, height: float, mat: Material, tilt: Vector3 = Vector3.ZERO) -> void:
+	var part := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	part.mesh = mesh
+	part.material_override = mat
+	part.position = pos
+	part.rotation = tilt
+	parent.add_child(part)
 
 func _create_crosswalks() -> void:
 	var white := _material(Color(0.96, 0.95, 0.88), 0.82)
@@ -369,33 +373,47 @@ func _add_lamp(pos: Vector3) -> void:
 	var lamp := Node3D.new()
 	lamp.position = pos
 	add_child(lamp)
-
-	var pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.07
-	pole_mesh.bottom_radius = 0.10
-	pole_mesh.height = 5.0
-	pole.mesh = pole_mesh
-	pole.material_override = city_materials["lamp"]
-	pole.position.y = 2.5
-	lamp.add_child(pole)
-
-	var arm := MeshInstance3D.new()
-	var arm_mesh := BoxMesh.new()
-	arm_mesh.size = Vector3(1.0, 0.08, 0.08)
-	arm.mesh = arm_mesh
-	arm.material_override = city_materials["lamp"]
-	arm.position = Vector3(0.42, 4.85, 0)
-	lamp.add_child(arm)
-
+	var metal: Material = city_materials["lamp"]
+	var warm := _material(Color("#ffe3a1"), 0.28)
+	_add_detail_cylinder(lamp, Vector3(0, 2.55, 0), 0.065, 0.14, 5.1, metal)
+	# Curved-looking arm assembled from short angled sections.
+	var arm_a := MeshInstance3D.new()
+	var arm_a_mesh := CylinderMesh.new()
+	arm_a_mesh.top_radius = 0.045
+	arm_a_mesh.bottom_radius = 0.055
+	arm_a_mesh.height = 0.85
+	arm_a.mesh = arm_a_mesh
+	arm_a.material_override = metal
+	arm_a.position = Vector3(0.25, 4.92, 0)
+	arm_a.rotation.z = -PI * 0.38
+	lamp.add_child(arm_a)
+	_add_detail_cylinder(lamp, Vector3(0.60, 4.82, 0), 0.045, 0.055, 0.48, metal, Vector3(0, 0, PI * 0.5))
+	var shade := MeshInstance3D.new()
+	var shade_mesh := CylinderMesh.new()
+	shade_mesh.top_radius = 0.12
+	shade_mesh.bottom_radius = 0.32
+	shade_mesh.height = 0.18
+	shade.mesh = shade_mesh
+	shade.material_override = metal
+	shade.position = Vector3(0.82, 4.68, 0)
+	lamp.add_child(shade)
 	var bulb := MeshInstance3D.new()
 	var bulb_mesh := SphereMesh.new()
-	bulb_mesh.radius = 0.18
-	bulb_mesh.height = 0.36
+	bulb_mesh.radius = 0.16
+	bulb_mesh.height = 0.24
 	bulb.mesh = bulb_mesh
-	bulb.material_override = _material(Color(1.0, 0.88, 0.55), 0.3)
-	bulb.position = Vector3(0.82, 4.78, 0)
+	bulb.material_override = warm
+	bulb.position = Vector3(0.82, 4.55, 0)
 	lamp.add_child(bulb)
+	var base := MeshInstance3D.new()
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 0.16
+	base_mesh.bottom_radius = 0.24
+	base_mesh.height = 0.35
+	base.mesh = base_mesh
+	base.material_override = city_materials["roof"]
+	base.position.y = 0.18
+	lamp.add_child(base)
 
 func _add_box(label: String, pos: Vector3, dimensions: Vector3, mat: Material, collision: bool = false) -> void:
 	var parent: Node3D = self
