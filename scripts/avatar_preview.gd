@@ -49,14 +49,39 @@ func apply_appearance(skin: Color, hair: Color, outfit: Color, hair_style: int, 
 		lace.size = Vector3(0.16, 0.025, 0.10)
 		_part(lace, Vector3(side * 0.18, 0.19, -0.16), eye_white)
 
-	# Torso and simple clothing detail
+	# Outfit silhouette mirrors the live player model.
 	var torso := CapsuleMesh.new()
 	torso.radius = 0.38 if style_index == 0 else 0.42
 	torso.height = 1.05
 	_part(torso, Vector3(0, 1.05, 0), outfit_mat)
-	var collar := BoxMesh.new()
-	collar.size = Vector3(0.30, 0.10, 0.12)
-	_part(collar, Vector3(0, 1.49, -0.30), eye_white)
+	var jacket_front := CapsuleMesh.new()
+	jacket_front.radius = 0.235
+	jacket_front.height = 0.72
+	_part(jacket_front, Vector3(0, 1.03, -0.285), outfit_mat, Vector3(1.0, 1.0, 0.22))
+	var hem := CylinderMesh.new()
+	hem.top_radius = 0.355
+	hem.bottom_radius = 0.37
+	hem.height = 0.10
+	_part(hem, Vector3(0, 0.62, 0), dark_mat)
+	if style_index == 0:
+		var collar_left := CapsuleMesh.new()
+		collar_left.radius = 0.075
+		collar_left.height = 0.34
+		_part(collar_left, Vector3(-0.12, 1.47, -0.30), eye_white, Vector3(0.75, 0.75, 0.5))
+		_part(collar_left, Vector3(0.12, 1.47, -0.30), eye_white, Vector3(0.75, 0.75, 0.5))
+		var zip := CapsuleMesh.new()
+		zip.radius = 0.018
+		zip.height = 0.46
+		_part(zip, Vector3(0, 1.10, -0.37), _mat(Color("#e8c66b")), Vector3(1.0, 1.0, 0.45))
+	else:
+		var hood := SphereMesh.new()
+		hood.radius = 0.27
+		hood.height = 0.42
+		_part(hood, Vector3(0, 1.45, 0.23), dark_mat, Vector3(1.0, 1.1, 0.55))
+		var pouch := CapsuleMesh.new()
+		pouch.radius = 0.16
+		pouch.height = 0.40
+		_part(pouch, Vector3(0, 0.93, -0.30), dark_mat, Vector3(1.45, 0.58, 0.35))
 	var badge := BoxMesh.new()
 	badge.size = Vector3(0.12, 0.16, 0.035)
 	_part(badge, Vector3(0.19, 1.15, -0.36), _mat(Color("#e8c66b")))
