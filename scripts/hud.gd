@@ -1,44 +1,3 @@
-class MiniMap extends Control:
-	var player: Node3D
-
-	func _ready() -> void:
-		custom_minimum_size = Vector2(148, 148)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var bounds := Rect2(Vector2.ZERO, size)
-		draw_style_box(_panel_style(), bounds)
-		var inner := Rect2(9, 9, size.x - 18, size.y - 18)
-		draw_rect(inner, Color("#243b42"))
-		for i in range(-2, 3):
-			var p := inner.position.x + (float(i + 2) / 4.0) * inner.size.x
-			var q := inner.position.y + (float(i + 2) / 4.0) * inner.size.y
-			draw_rect(Rect2(p - 3.2, inner.position.y, 6.4, inner.size.y), Color("#69747a"))
-			draw_rect(Rect2(inner.position.x, q - 3.2, inner.size.x, 6.4), Color("#69747a"))
-		draw_rect(Rect2(inner.position + Vector2(8, 8), Vector2(26, 26)), Color("#47794f"))
-		draw_rect(Rect2(inner.position + Vector2(inner.size.x - 34, inner.size.y - 34), Vector2(26, 26)), Color("#47794f"))
-		for x in range(5):
-			for y in range(5):
-				var center := inner.position + Vector2((float(x) + 0.5) * inner.size.x / 5.0, (float(y) + 0.5) * inner.size.y / 5.0)
-				if not ((x == 0 and y == 0) or (x == 4 and y == 4)):
-					draw_rect(Rect2(center - Vector2(3.0, 3.0), Vector2(6.0, 6.0)), Color("#b7b5a8"))
-		if is_instance_valid(player):
-			var world_pos := player.global_position
-			var marker := inner.position + Vector2((clampf(world_pos.x, -110.0, 110.0) + 110.0) / 220.0 * inner.size.x, (clampf(world_pos.z, -110.0, 110.0) + 110.0) / 220.0 * inner.size.y)
-			draw_circle(marker, 6.0, Color("#f6d35b"))
-			draw_arc(marker, 8.0, 0.0, TAU, 28, Color("#fff4c2"), 1.5)
-
-	func _panel_style() -> StyleBoxFlat:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.035, 0.065, 0.09, 0.9)
-		style.border_color = Color(0.55, 0.75, 0.82, 0.85)
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(12)
-		return style
-
 extends CanvasLayer
 
 signal appearance_requested
@@ -127,3 +86,45 @@ func _button_style(color: Color) -> StyleBoxFlat:
 	style.border_width_bottom = 2
 	style.border_color = Color(0.8, 0.9, 1.0, 0.45)
 	return style
+
+
+class MiniMap extends Control:
+	var player: Node3D
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(148, 148)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var bounds := Rect2(Vector2.ZERO, size)
+		draw_style_box(_panel_style(), bounds)
+		var inner := Rect2(9, 9, size.x - 18, size.y - 18)
+		draw_rect(inner, Color("#243b42"))
+		for i in range(-2, 3):
+			var p := inner.position.x + (float(i + 2) / 4.0) * inner.size.x
+			var q := inner.position.y + (float(i + 2) / 4.0) * inner.size.y
+			draw_rect(Rect2(p - 3.2, inner.position.y, 6.4, inner.size.y), Color("#69747a"))
+			draw_rect(Rect2(inner.position.x, q - 3.2, inner.size.x, 6.4), Color("#69747a"))
+		draw_rect(Rect2(inner.position + Vector2(8, 8), Vector2(26, 26)), Color("#47794f"))
+		draw_rect(Rect2(inner.position + Vector2(inner.size.x - 34, inner.size.y - 34), Vector2(26, 26)), Color("#47794f"))
+		for x in range(5):
+			for y in range(5):
+				var center := inner.position + Vector2((float(x) + 0.5) * inner.size.x / 5.0, (float(y) + 0.5) * inner.size.y / 5.0)
+				if not ((x == 0 and y == 0) or (x == 4 and y == 4)):
+					draw_rect(Rect2(center - Vector2(3.0, 3.0), Vector2(6.0, 6.0)), Color("#b7b5a8"))
+		if is_instance_valid(player):
+			var world_pos := player.global_position
+			var marker := inner.position + Vector2((clampf(world_pos.x, -110.0, 110.0) + 110.0) / 220.0 * inner.size.x, (clampf(world_pos.z, -110.0, 110.0) + 110.0) / 220.0 * inner.size.y)
+			draw_circle(marker, 6.0, Color("#f6d35b"))
+			draw_arc(marker, 8.0, 0.0, TAU, 28, Color("#fff4c2"), 1.5)
+
+	func _panel_style() -> StyleBoxFlat:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.035, 0.065, 0.09, 0.9)
+		style.border_color = Color(0.55, 0.75, 0.82, 0.85)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(12)
+		return style
