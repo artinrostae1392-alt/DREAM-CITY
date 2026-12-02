@@ -25,7 +25,7 @@ func _on_mode_selected(mode: String, npcs_enabled: bool, network_options: Dictio
 	saves.name = "SaveManager"
 	saves.set_script(SAVE_MANAGER_SCRIPT)
 	add_child(saves)
-	saves.begin_mode(mode)
+	saves.begin_mode(mode, str(network_options.get("save_name", "Default")) )
 	if mode != "offline":
 		network_mode = true
 		multiplayer_client = Node.new()
