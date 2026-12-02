@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
+const CREATOR_SCRIPT = preload("res://scripts/character_creator.gd")
 
 var rng := RandomNumberGenerator.new()
 var city_materials: Dictionary = {}
@@ -18,6 +19,7 @@ func _ready() -> void:
 	_create_street_furniture()
 	_create_player()
 	_create_hud()
+	_create_character_creator()
 
 func _create_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -436,3 +438,9 @@ func _create_hud() -> void:
 	hud.name = "HUD"
 	hud.set_script(HUD_SCRIPT)
 	add_child(hud)
+
+func _create_character_creator() -> void:
+	var creator := CanvasLayer.new()
+	creator.name = "CharacterCreator"
+	creator.set_script(CREATOR_SCRIPT)
+	add_child(creator)
