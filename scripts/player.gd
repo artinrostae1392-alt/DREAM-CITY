@@ -130,6 +130,7 @@ func _create_character() -> void:
 	var pants := pants_palette[clampi(int(config.get_value("character", "pants", 0)), 0, pants_palette.size() - 1)]
 	var shoes := shoes_palette[clampi(int(config.get_value("character", "shoes", 0)), 0, shoes_palette.size() - 1)]
 	var hair_style: int = clampi(int(config.get_value("character", "hair", 0)), 0, 2)
+	var style_index: int = clampi(int(config.get_value("character", "style", 0)), 0, 1)
 
 	var skin_mat := _material(skin)
 	var hair_mat := _material(hair)
@@ -165,16 +166,25 @@ func _create_character() -> void:
 	var belt := BoxMesh.new()
 	belt.size = Vector3(0.52, 0.075, 0.16)
 	_add_part(torso_pivot, belt, Vector3(0, -0.48, -0.20), dark_mat)
-	var collar := BoxMesh.new()
-	collar.size = Vector3(0.30, 0.10, 0.12)
-	_add_part(torso_pivot, collar, Vector3(0, 0.44, -0.30), white_mat)
-	var lapel := BoxMesh.new()
-	lapel.size = Vector3(0.12, 0.34, 0.055)
-	_add_part(torso_pivot, lapel, Vector3(-0.12, 0.27, -0.355), white_mat, Vector3(1, 1, 0.8))
-	_add_part(torso_pivot, lapel, Vector3(0.12, 0.27, -0.355), white_mat, Vector3(1, 1, 0.8))
-	var shirt_detail := BoxMesh.new()
-	shirt_detail.size = Vector3(0.10, 0.26, 0.035)
-	_add_part(torso_pivot, shirt_detail, Vector3(0, 0.05, -0.375), _material(Color("#e8c66b")))
+	if style_index == 0:
+		var collar := CapsuleMesh.new()
+		collar.radius = 0.075
+		collar.height = 0.34
+		_add_part(torso_pivot, collar, Vector3(-0.12, 0.42, -0.30), white_mat, Vector3(0.75, 0.75, 0.5))
+		_add_part(torso_pivot, collar, Vector3(0.12, 0.42, -0.30), white_mat, Vector3(0.75, 0.75, 0.5))
+		var zip := CapsuleMesh.new()
+		zip.radius = 0.018
+		zip.height = 0.46
+		_add_part(torso_pivot, zip, Vector3(0, 0.05, -0.37), _material(Color("#e8c66b")), Vector3(1.0, 1.0, 0.45))
+	else:
+		var hood := SphereMesh.new()
+		hood.radius = 0.27
+		hood.height = 0.42
+		_add_part(torso_pivot, hood, Vector3(0, 0.40, 0.23), _material(Color("#202b3b")), Vector3(1.0, 1.1, 0.55))
+		var pouch := CapsuleMesh.new()
+		pouch.radius = 0.16
+		pouch.height = 0.40
+		_add_part(torso_pivot, pouch, Vector3(0, -0.12, -0.30), _material(Color("#202b3b")), Vector3(1.45, 0.58, 0.35))
 
 	# Arms pivot at shoulders; sleeves are a darker accent of the shirt.
 	left_arm_pivot = _make_limb_pivot(torso_pivot, Vector3(-0.47, 0.30, 0))
