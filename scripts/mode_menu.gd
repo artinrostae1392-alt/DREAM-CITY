@@ -114,97 +114,242 @@ func _choose_mode(mode: String) -> void:
 func _show_local_join_screen() -> void:
 	for child in get_children():
 		child.queue_free()
-	_build_settings_screen()
+	_build_local_server_screen()
 
-func _build_settings_screen() -> void:
+func _build_local_server_screen() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	var backdrop := ColorRect.new()
-	backdrop.color = Color("#0b1424")
+	backdrop.color = Color("#091322")
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 440)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#14243a")
-	style.set_corner_radius_all(26)
-	style.set_border_width_all(2)
-	style.border_color = Color("#31506b")
-	panel.add_theme_stylebox_override("panel", style)
+	panel.custom_minimum_size = Vector2(820, 650)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#14243a")
+	panel_style.set_corner_radius_all(24)
+	panel_style.set_border_width_all(2)
+	panel_style.border_color = Color("#31506b")
+	panel.add_theme_stylebox_override("panel", panel_style)
 	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	panel.add_child(margin)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 14)
-	panel.add_child(col)
+	col.add_theme_constant_override("separation", 10)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(col)
+
 	var heading := Label.new()
-	heading.text = "پیوستن به بازی محلی"
+	heading.text = "سرورهای محلی"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 28)
 	heading.add_theme_color_override("font_color", Color.WHITE)
 	col.add_child(heading)
 	var help := Label.new()
-	help.text = "برای ساخت و مدیریت سرور محلی، از برنامه DREAM CITY SERVER استفاده کن. این بخش فقط برای ورود به سرور آماده‌شده است."
+	help.text = "در این بخش فقط اتاق‌های محلی نمایش داده می‌شوند. می‌توانی اتاق تازه بسازی یا به اتاق موجود بپیوندی و سیو دلخواهت را بارگذاری کنی."
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.add_theme_color_override("font_color", Color("#a9bed1"))
 	col.add_child(help)
-	var url_label := Label.new()
-	url_label.text = "آدرس سرور میزبان"
-	url_label.add_theme_color_override("font_color", Color("#dce8f4"))
-	col.add_child(url_label)
-	var url_input := LineEdit.new()
-	url_input.placeholder_text = "مثلاً http://192.168.1.10:8080"
-	url_input.custom_minimum_size.y = 48
-	col.add_child(url_input)
-	var room_label := Label.new()
-	room_label.text = "کد اتاق"
-	room_label.add_theme_color_override("font_color", Color("#dce8f4"))
-	col.add_child(room_label)
-	var room_input := LineEdit.new()
-	room_input.placeholder_text = "کد سرور را از میزبان بگیر"
-	room_input.custom_minimum_size.y = 46
-	col.add_child(room_input)
+
+	var address_label := Label.new()
+	address_label.text = "آدرس میزبان محلی"
+	address_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(address_label)
+	browser_url_input = LineEdit.new()
+	browser_url_input.placeholder_text = "مثلاً http://192.168.1.10:8080"
+	browser_url_input.custom_minimum_size.y = 44
+	col.add_child(browser_url_input)
+
 	var player_label := Label.new()
 	player_label.text = "نام بازیکن"
 	player_label.add_theme_color_override("font_color", Color("#dce8f4"))
 	col.add_child(player_label)
-	var name_input := LineEdit.new()
-	name_input.text = "Player"
-	name_input.custom_minimum_size.y = 46
-	col.add_child(name_input)
+	browser_name_input = LineEdit.new()
+	browser_name_input.text = "Player"
+	browser_name_input.custom_minimum_size.y = 42
+	col.add_child(browser_name_input)
+
+	var save_label := Label.new()
+	save_label.text = "سیو برای این اتاق"
+	save_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(save_label)
+	var save_row := HBoxContainer.new()
+	col.add_child(save_row)
+	var save_option := OptionButton.new()
+	save_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for save_name in _get_local_save_names():
+		save_option.add_item(save_name)
+	save_row.add_child(save_option)
+	var new_save := LineEdit.new()
+	new_save.placeholder_text = "نام سیو جدید (اختیاری)"
+	new_save.custom_minimum_size = Vector2(230, 42)
+	save_row.add_child(new_save)
+
+	var server_name_label := Label.new()
+	server_name_label.text = "نام اتاق جدید"
+	server_name_label.add_theme_color_override("font_color", Color("#dce8f4"))
+	col.add_child(server_name_label)
+	var server_name := LineEdit.new()
+	server_name.text = "DREAM CITY Local"
+	server_name.custom_minimum_size.y = 42
+	col.add_child(server_name)
+
+	var password_toggle := CheckBox.new()
+	password_toggle.text = "گذاشتن رمز برای اتاق محلی"
+	password_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
+	col.add_child(password_toggle)
 	var password_input := LineEdit.new()
-	password_input.placeholder_text = "رمز سرور، در صورت نیاز"
+	password_input.placeholder_text = "رمز ورود (حداقل ۴ نویسه)"
 	password_input.secret = true
-	password_input.custom_minimum_size.y = 46
+	password_input.custom_minimum_size.y = 42
 	col.add_child(password_input)
-	var join := Button.new()
-	join.text = "پیوستن به سرور"
-	join.custom_minimum_size.y = 56
-	join.pressed.connect(func():
+	var npc_toggle := CheckBox.new()
+	npc_toggle.text = "فعال بودن شهروندان و NPCها"
+	npc_toggle.button_pressed = true
+	npc_toggle.add_theme_color_override("font_color", Color("#f4f8ff"))
+	col.add_child(npc_toggle)
+
+	var create_button := Button.new()
+	create_button.text = "ساخت اتاق محلی و ورود به بازی"
+	create_button.custom_minimum_size.y = 54
+	create_button.add_theme_font_size_override("font_size", 19)
+	create_button.pressed.connect(func():
+		var save_name := new_save.text.strip_edges()
+		if save_name.is_empty():
+			save_name = save_option.get_item_text(save_option.selected) if save_option.item_count > 0 else "Default"
 		var options := {
-			"server_url": url_input.text.strip_edges().trim_suffix("/"),
-			"player_name": name_input.text.strip_edges(),
-			"room_id": room_input.text.strip_edges(),
-			"create_room": false,
-			"npcs_enabled": false,
-			"password": password_input.text
+			"server_url": browser_url_input.text.strip_edges().trim_suffix("/"),
+			"player_name": browser_name_input.text.strip_edges(),
+			"create_room": true,
+			"visibility": "local",
+			"server_name": server_name.text.strip_edges(),
+			"password_enabled": password_toggle.button_pressed,
+			"password": password_input.text,
+			"npcs_enabled": npc_toggle.button_pressed,
+			"save_name": save_name
 		}
-		mode_selected.emit("local", false, options)
+		if options["server_url"].is_empty():
+			_add_browser_message("آدرس میزبان محلی را وارد کن.")
+			return
+		if password_toggle.button_pressed and password_input.text.length() < 4:
+			_add_browser_message("رمز اتاق باید حداقل ۴ نویسه باشد.")
+			return
+		mode_selected.emit("local", npc_toggle.button_pressed, options)
 		queue_free()
 	)
-	col.add_child(join)
+	col.add_child(create_button)
+
+	var divider_label := Label.new()
+	divider_label.text = "اتاق‌های محلی موجود"
+	divider_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	divider_label.add_theme_font_size_override("font_size", 21)
+	divider_label.add_theme_color_override("font_color", Color("#c4dcf0"))
+	col.add_child(divider_label)
+	var refresh := Button.new()
+	refresh.text = "به‌روزرسانی فهرست محلی"
+	refresh.custom_minimum_size.y = 44
+	refresh.pressed.connect(_refresh_local_servers)
+	col.add_child(refresh)
+	browser_list = VBoxContainer.new()
+	browser_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(browser_list)
+	_add_browser_message("برای دیدن اتاق‌های محلی، آدرس میزبان را وارد و فهرست را به‌روزرسانی کن.")
 	var back := Button.new()
 	back.text = "بازگشت"
-	back.custom_minimum_size.y = 44
+	back.custom_minimum_size.y = 42
 	back.pressed.connect(func():
 		for child in get_children():
 			child.queue_free()
 		_build_menu()
 	)
 	col.add_child(back)
+	browser_request = HTTPRequest.new()
+	add_child(browser_request)
+	browser_request.request_completed.connect(_on_local_servers_loaded)
+
+func _get_local_save_names() -> PackedStringArray:
+	var names := PackedStringArray(["Default"])
+	var directory := DirAccess.open("user://saves/local")
+	if directory == null:
+		return names
+	directory.list_dir_begin()
+	var file_name := directory.get_next()
+	while not file_name.is_empty():
+		if not directory.current_is_dir() and file_name.to_lower().ends_with(".cfg"):
+			var save_name := file_name.trim_suffix(".cfg")
+			if not names.has(save_name):
+				names.append(save_name)
+		file_name = directory.get_next()
+	directory.list_dir_end()
+	names.sort()
+	return names
+
+func _refresh_local_servers() -> void:
+	if browser_url_input == null or browser_list == null:
+		return
+	for child in browser_list.get_children():
+		child.queue_free()
+	var base := browser_url_input.text.strip_edges().trim_suffix("/")
+	if base.is_empty():
+		_add_browser_message("ابتدا آدرس میزبان محلی را وارد کن.")
+		return
+	_add_browser_message("در حال دریافت اتاق‌های محلی...")
+	var err := browser_request.request(base + "/rooms?visibility=local")
+	if err != OK:
+		_add_browser_message("دریافت فهرست آغاز نشد؛ آدرس میزبان را بررسی کن.")
+
+func _on_local_servers_loaded(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if not is_instance_valid(browser_list):
+		return
+	for child in browser_list.get_children():
+		child.queue_free()
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_add_browser_message("فهرست اتاق‌های محلی دریافت نشد؛ اتصال میزبان را بررسی کن.")
+		return
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Dictionary or not parsed.get("ok", false):
+		_add_browser_message("پاسخ میزبان معتبر نیست.")
+		return
+	var servers: Array = parsed.get("servers", [])
+	if servers.is_empty():
+		_add_browser_message("هنوز اتاق محلی‌ای ساخته نشده است.")
+		return
+	for entry in servers:
+		if not entry is Dictionary:
+			continue
+		var server_info: Dictionary = entry
+		var lock_text := "رمزدار" if server_info.get("passwordProtected", false) else "بدون رمز"
+		var button := Button.new()
+		button.custom_minimum_size.y = 58
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text = "%s · %s · %d بازیکن" % [str(server_info.get("name", "Local Room")), lock_text, int(server_info.get("playerCount", 0))]
+		button.pressed.connect(_join_local_server.bind(server_info))
+		browser_list.add_child(button)
+
+func _join_local_server(server_info: Dictionary) -> void:
+	var options := {
+		"server_url": browser_url_input.text.strip_edges().trim_suffix("/"),
+		"player_name": browser_name_input.text.strip_edges(),
+		"room_id": str(server_info.get("id", "")),
+		"create_room": false,
+		"visibility": "local",
+		"password": browser_password_input.text if is_instance_valid(browser_password_input) else "",
+		"save_name": str(server_info.get("saveName", "Default"))
+	}
+	mode_selected.emit("local", false, options)
+	queue_free()
 
 func _show_online_browser() -> void:
 	for child in get_children():
