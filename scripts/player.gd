@@ -91,19 +91,19 @@ func _add_key_action(action_name: String, keycode: Key) -> void:
 func _create_character() -> void:
 	var config := ConfigFile.new()
 	config.load("user://dream_city_character.cfg")
-	var skin_palette := [Color("#f4d0ad"), Color("#d9a77d"), Color("#b97952"), Color("#875536"), Color("#593923")]
-	var hair_palette := [Color("#2b211b"), Color("#6a4027"), Color("#d5b16b"), Color("#242b35"), Color("#8a3434")]
-	var eye_palette := [Color("#4b83a6"), Color("#4b6b45"), Color("#76503a"), Color("#30343d"), Color("#6c4b8d")]
-	var outfit_palette := [Color("#2764a5"), Color("#27836c"), Color("#9b4e9a"), Color("#c36a32"), Color("#343d50"), Color("#e0e0df")]
-	var pants_palette := [Color("#273244"), Color("#344b68"), Color("#59616b"), Color("#4c382d"), Color("#202326")]
-	var shoes_palette := [Color("#242a32"), Color("#e5e3dc"), Color("#8b4b32"), Color("#315b88")]
-	var skin := skin_palette[clampi(config.get_value("character", "skin", 1), 0, skin_palette.size() - 1)]
-	var hair := hair_palette[clampi(config.get_value("character", "hair_color", 0), 0, hair_palette.size() - 1)]
-	var eyes := eye_palette[clampi(config.get_value("character", "eyes", 0), 0, eye_palette.size() - 1)]
-	var outfit := outfit_palette[clampi(config.get_value("character", "outfit", 0), 0, outfit_palette.size() - 1)]
-	var pants := pants_palette[clampi(config.get_value("character", "pants", 0), 0, pants_palette.size() - 1)]
-	var shoes := shoes_palette[clampi(config.get_value("character", "shoes", 0), 0, shoes_palette.size() - 1)]
-	var hair_style: int = clampi(config.get_value("character", "hair", 0), 0, 2)
+	var skin_palette: Array[Color] = [Color("#f4d0ad"), Color("#d9a77d"), Color("#b97952"), Color("#875536"), Color("#593923")]
+	var hair_palette: Array[Color] = [Color("#2b211b"), Color("#6a4027"), Color("#d5b16b"), Color("#242b35"), Color("#8a3434")]
+	var eye_palette: Array[Color] = [Color("#4b83a6"), Color("#4b6b45"), Color("#76503a"), Color("#30343d"), Color("#6c4b8d")]
+	var outfit_palette: Array[Color] = [Color("#2764a5"), Color("#27836c"), Color("#9b4e9a"), Color("#c36a32"), Color("#343d50"), Color("#e0e0df")]
+	var pants_palette: Array[Color] = [Color("#273244"), Color("#344b68"), Color("#59616b"), Color("#4c382d"), Color("#202326")]
+	var shoes_palette: Array[Color] = [Color("#242a32"), Color("#e5e3dc"), Color("#8b4b32"), Color("#315b88")]
+	var skin := skin_palette[clampi(int(config.get_value("character", "skin", 1)), 0, skin_palette.size() - 1)]
+	var hair := hair_palette[clampi(int(config.get_value("character", "hair_color", 0)), 0, hair_palette.size() - 1)]
+	var eyes := eye_palette[clampi(int(config.get_value("character", "eyes", 0)), 0, eye_palette.size() - 1)]
+	var outfit := outfit_palette[clampi(int(config.get_value("character", "outfit", 0)), 0, outfit_palette.size() - 1)]
+	var pants := pants_palette[clampi(int(config.get_value("character", "pants", 0)), 0, pants_palette.size() - 1)]
+	var shoes := shoes_palette[clampi(int(config.get_value("character", "shoes", 0)), 0, shoes_palette.size() - 1)]
+	var hair_style: int = clampi(int(config.get_value("character", "hair", 0)), 0, 2)
 
 	var skin_mat := _material(skin)
 	var hair_mat := _material(hair)
