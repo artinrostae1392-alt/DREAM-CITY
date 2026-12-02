@@ -16,6 +16,7 @@ var _pending_join := false
 var client_id := ""
 var local_player_id := ""
 var join_password := ""
+var _host_join_token := ""
 
 func _ready() -> void:
 	http = HTTPRequest.new()
@@ -88,8 +89,6 @@ func _connect_websocket(token: String) -> void:
 	_pending_join = true
 	_host_join_token = token
 
-var _host_join_token := ""
-
 func _process(_delta: float) -> void:
 	socket.poll()
 	var state := socket.get_ready_state()
@@ -113,8 +112,6 @@ func _process(_delta: float) -> void:
 				elif data.get("type") == "error":
 					emit_signal("status_changed", str(data.get("error", "خطای سرور")))
 				emit_signal("server_message", data)
-				else:
-					emit_signal("server_message", data)
 	elif state == WebSocketPeer.STATE_CLOSED and connected:
 		connected = false
 		emit_signal("status_changed", "ارتباط با سرور قطع شد.")
