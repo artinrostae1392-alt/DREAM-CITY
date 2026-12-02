@@ -8,6 +8,8 @@ var job_status: Label
 var job_button: Button
 var delivery_active := false
 var delivery_target := Vector3(42.0, 0.0, -36.0)
+var delivery_start_position := Vector3.ZERO
+var delivery_reward := 0
 var delivery_marker: Label3D
 
 const JOYSTICK_SCRIPT = preload("res://scripts/joystick.gd")
@@ -265,6 +267,9 @@ func _start_or_collect_delivery() -> void:
 	if player == null:
 		return
 	if not delivery_active:
+		delivery_start_position = player.global_position
+		var route_distance := Vector2(delivery_start_position.x - delivery_target.x, delivery_start_position.z - delivery_target.z).length()
+		delivery_reward = clampi(200 + int(round(route_distance * 18.0)), 300, 3000)
 		delivery_active = true
 		if not is_instance_valid(delivery_marker):
 			delivery_marker = Label3D.new()
@@ -281,15 +286,15 @@ func _start_or_collect_delivery() -> void:
 	if distance <= 4.0:
 		var saves := get_parent().get_node_or_null("SaveManager")
 		if saves != null:
-			saves.call("add_cash", 750)
+			saves.call("add_cash", delivery_reward)
 		delivery_active = false
 		job_button.text = "شغل پیک"
-		job_status.text = "سفارش تحویل شد!  +$750"
+		job_status.text = "سفارش تحویل شد!  +$%s" % _format_money(delivery_reward)
 		if is_instance_valid(delivery_marker):
 			delivery_marker.queue_free()
 			delivery_marker = null
 	else:
-		job_status.text = "هنوز به مقصد نرسیدی؛ فاصله: %d متر" % int(distance)
+		job_status.text = "هنوز به مقصد نرسیدی؛ فاصله: %d متر · پاداش: $%s" % [int(distance), _format_money(delivery_reward)]
 
 func _update_job_status() -> void:
 	if not delivery_active:
@@ -300,6 +305,6 @@ func _update_job_status() -> void:
 	if player == null:
 		return
 	var distance := Vector2(player.global_position.x - delivery_target.x, player.global_position.z - delivery_target.z).length()
-	job_status.text = "سفارش فعال · فاصله تا مقصد: %d متر" % int(distance)
+	job_status.text = "سفارش فعال · فاصله: %d متر · پاداش: $%s" % [int(distance), _format_money(delivery_reward)]
 	if distance <= 4.0:
 		job_button.text = "تحویل سفارش"
