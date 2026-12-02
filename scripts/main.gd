@@ -878,7 +878,7 @@ func _create_dealership_landmark() -> void:
 	sign.modulate = Color("#ffe39a")
 	sign.outline_size = 8
 	building.add_child(sign)
-	var entrance := _add_detail_box(building, Vector3(0, 1.55, -5.68), Vector3(2.4, 3.0, 0.16), trim)
+	_add_detail_box(building, Vector3(0, 1.55, -5.68), Vector3(2.4, 3.0, 0.16), trim)
 	for x in [-5.0, 0.0, 5.0]:
 		var display_car := Node3D.new()
 		display_car.position = Vector3(x, 0.18, 2.2)
