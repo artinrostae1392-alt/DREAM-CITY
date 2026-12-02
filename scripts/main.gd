@@ -15,6 +15,10 @@ var city_materials: Dictionary = {}
 var multiplayer_client: Node
 var network_mode := false
 var remote_players: Dictionary = {}
+var pending_mode := "offline"
+var pending_npcs := true
+var pending_room_data: Dictionary = {}
+var creator_is_editing := false
 
 func _ready() -> void:
 	rng.randomize()
@@ -25,11 +29,13 @@ func _ready() -> void:
 	add_child(menu)
 
 func _on_mode_selected(mode: String, npcs_enabled: bool, network_options: Dictionary = {}) -> void:
+	pending_mode = mode
+	pending_npcs = npcs_enabled
 	var saves := Node.new()
 	saves.name = "SaveManager"
 	saves.set_script(SAVE_MANAGER_SCRIPT)
 	add_child(saves)
-	saves.begin_mode(mode, str(network_options.get("save_name", "Default")) )
+	saves.begin_mode(mode, str(network_options.get("save_name", "Default")))
 	if mode != "offline":
 		network_mode = true
 		multiplayer_client = Node.new()
@@ -41,6 +47,12 @@ func _on_mode_selected(mode: String, npcs_enabled: bool, network_options: Dictio
 		multiplayer_client.server_message.connect(_on_server_message)
 		multiplayer_client.configure_and_start(network_options)
 		return
+	if not FileAccess.file_exists("user://dream_city_character.cfg"):
+		_show_character_creator(false)
+	else:
+		_launch_offline_world()
+
+func _launch_offline_world() -> void:
 	_create_environment()
 	_create_city_materials()
 	_create_ground_and_roads()
@@ -50,11 +62,10 @@ func _on_mode_selected(mode: String, npcs_enabled: bool, network_options: Dictio
 	_create_street_lights()
 	_create_crosswalks()
 	_create_street_furniture()
-	if npcs_enabled:
+	if pending_npcs:
 		_create_pedestrians()
 	_create_player()
 	_create_hud()
-	_create_character_creator()
 
 func _create_pedestrians() -> void:
 	var routes := [
@@ -701,18 +712,48 @@ func _create_hud() -> void:
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
 	hud.set_script(HUD_SCRIPT)
+	hud.appearance_requested.connect(_on_appearance_requested)
 	add_child(hud)
 
+func _on_appearance_requested() -> void:
+	_show_character_creator(true)
+
 func _create_character_creator() -> void:
+	_show_character_creator(true)
+
+func _show_character_creator(editing: bool) -> void:
+	if has_node("CharacterCreator"):
+		get_node("CharacterCreator").queue_free()
+	creator_is_editing = editing
 	var creator := CanvasLayer.new()
 	creator.name = "CharacterCreator"
 	creator.set_script(CREATOR_SCRIPT)
+	creator.finished.connect(_on_character_creator_finished)
 	add_child(creator)
+
+func _on_character_creator_finished() -> void:
+	if creator_is_editing:
+		var player := get_node_or_null("Player")
+		if player != null and player.has_method("refresh_character_appearance"):
+			player.refresh_character_appearance()
+		creator_is_editing = false
+		return
+	if pending_mode == "offline":
+		_launch_offline_world()
+	elif not pending_room_data.is_empty():
+		_launch_network_world(pending_room_data)
 
 func _on_network_status(message: String) -> void:
 	print("[DREAM CITY NETWORK] ", message)
 
 func _on_room_joined(data: Dictionary) -> void:
+	pending_room_data = data
+	if not FileAccess.file_exists("user://dream_city_character.cfg"):
+		_show_character_creator(false)
+	else:
+		_launch_network_world(data)
+
+func _launch_network_world(data: Dictionary) -> void:
 	var room: Dictionary = data.get("room", {})
 	var settings: Dictionary = room.get("settings", {})
 	var use_npcs := bool(settings.get("npcsEnabled", false))
@@ -737,7 +778,6 @@ func _on_room_joined(data: Dictionary) -> void:
 		if player_data is Dictionary:
 			_spawn_remote_player(player_data)
 	_create_hud()
-	_create_character_creator()
 
 func _position_from_network(value: Variant) -> Vector3:
 	if value is Vector3:
