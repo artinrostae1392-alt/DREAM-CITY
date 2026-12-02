@@ -21,6 +21,9 @@ var left_foot_pivot: Node3D
 var right_foot_pivot: Node3D
 var animation_clock := 0.0
 var current_move_amount := 0.0
+var camera_dragging := false
+var camera_touch_index := -1
+var camera_pitch := deg_to_rad(-12.0)
 
 func _ready() -> void:
 	_add_input_actions()
@@ -28,6 +31,8 @@ func _ready() -> void:
 	_create_camera()
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(camera_pivot):
+		camera_pivot.global_position = global_position + Vector3(0, 1.55, 0)
 	animation_clock += delta
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var local_direction := Vector3(input_vector.x, 0.0, input_vector.y)
@@ -126,6 +131,19 @@ func _create_character() -> void:
 	torso.radius = 0.38
 	torso.height = 1.05
 	_add_part(torso_pivot, torso, Vector3.ZERO, outfit_mat)
+	# Layered jacket panels and hem soften the silhouette and make clothing readable.
+	var jacket_front := CapsuleMesh.new()
+	jacket_front.radius = 0.235
+	jacket_front.height = 0.72
+	_add_part(torso_pivot, jacket_front, Vector3(0, -0.02, -0.285), outfit_mat, Vector3(1.0, 1.0, 0.22))
+	var hem := CylinderMesh.new()
+	hem.top_radius = 0.355
+	hem.bottom_radius = 0.37
+	hem.height = 0.10
+	_add_part(torso_pivot, hem, Vector3(0, -0.43, 0), _material(Color("#202b3b")))
+	var belt := BoxMesh.new()
+	belt.size = Vector3(0.52, 0.075, 0.16)
+	_add_part(torso_pivot, belt, Vector3(0, -0.48, -0.20), dark_mat)
 	var collar := BoxMesh.new()
 	collar.size = Vector3(0.30, 0.10, 0.12)
 	_add_part(torso_pivot, collar, Vector3(0, 0.44, -0.30), white_mat)
@@ -213,9 +231,12 @@ func _create_character() -> void:
 	right_knee_pivot = _make_limb_pivot(right_leg_pivot, Vector3(0, -0.42, 0))
 	for leg_pivot in [left_leg_pivot, right_leg_pivot]:
 		var thigh := CapsuleMesh.new()
-		thigh.radius = 0.15
-		thigh.height = 0.62
+		thigh.radius = 0.16
+		thigh.height = 0.66
 		_add_part(leg_pivot, thigh, Vector3(0, -0.20, 0), pants_mat)
+		var pocket := BoxMesh.new()
+		pocket.size = Vector3(0.16, 0.20, 0.045)
+		_add_part(leg_pivot, pocket, Vector3(0.08, -0.22, -0.145), _material(Color("#46566a")))
 	for knee_pivot in [left_knee_pivot, right_knee_pivot]:
 		var shin := CapsuleMesh.new()
 		shin.radius = 0.12
@@ -259,16 +280,42 @@ func _material(color: Color) -> StandardMaterial3D:
 	mat.roughness = 0.8
 	return mat
 
+func _unhandled_input(event: InputEvent) -> void:
+	# Camera rotation is deliberately separated from movement input.
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			camera_dragging = event.position.x > get_viewport().get_visible_rect().size.x * 0.42
+			camera_touch_index = event.index if camera_dragging else -1
+		else:
+			if event.index == camera_touch_index:
+				camera_dragging = false
+				camera_touch_index = -1
+	elif event is InputEventScreenDrag and camera_dragging and event.index == camera_touch_index:
+		_rotate_camera_from_drag(event.relative)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		camera_dragging = event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.42
+	elif event is InputEventMouseMotion and camera_dragging:
+		_rotate_camera_from_drag(event.relative)
+
+func _rotate_camera_from_drag(relative: Vector2) -> void:
+	if not is_instance_valid(camera_pivot):
+		return
+	camera_pivot.rotation.y -= relative.x * 0.006
+	camera_pitch = clampf(camera_pitch - relative.y * 0.0045, deg_to_rad(-48.0), deg_to_rad(18.0))
+	camera_pivot.rotation.x = camera_pitch
+
 func _create_camera() -> void:
 	camera_pivot = Node3D.new()
-	camera_pivot.position = Vector3(0, 1.55, 0)
-	camera_pivot.rotation_degrees.x = -12.0
+	camera_pivot.top_level = true
+	camera_pivot.global_position = global_position + Vector3(0, 1.55, 0)
+	camera_pitch = deg_to_rad(-12.0)
+	camera_pivot.rotation.x = camera_pitch
 	add_child(camera_pivot)
 	var spring := SpringArm3D.new()
-	spring.spring_length = 6.0
-	spring.margin = 0.2
+	spring.spring_length = 6.2
+	spring.margin = 0.25
 	camera_pivot.add_child(spring)
 	camera = Camera3D.new()
 	camera.current = true
-	camera.fov = 72.0
+	camera.fov = 68.0
 	spring.add_child(camera)
