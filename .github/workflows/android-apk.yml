@@ -59,8 +59,14 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Import project
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Import project and validate scripts
+        run: |
+          set -o pipefail
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:" godot-import.log; then
+            echo "Godot reported script errors; refusing to package a broken APK."
+            exit 1
+          fi
 
       - name: Export debug APK
         run: |
