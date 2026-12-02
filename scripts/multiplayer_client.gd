@@ -14,6 +14,7 @@ var is_host := false
 var connected := false
 var _pending_join := false
 var client_id := ""
+var local_player_id := ""
 var join_password := ""
 
 func _ready() -> void:
@@ -99,6 +100,7 @@ func _process(_delta: float) -> void:
 			if data is Dictionary:
 				if data.get("type") == "joined":
 					connected = true
+					local_player_id = str(data.get("playerId", ""))
 					emit_signal("room_joined", data)
 					emit_signal("status_changed", "به اتاق متصل شدی.")
 				elif data.get("type") == "error":
