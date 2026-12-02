@@ -3,10 +3,9 @@ extends CharacterBody3D
 const WALK_SPEED := 6.0
 const JUMP_VELOCITY := 5.0
 const TURN_SPEED := 10.0
-
 var camera_pivot: Node3D
 var camera: Camera3D
-var visual: MeshInstance3D
+var visual_root: Node3D
 
 func _ready() -> void:
 	_add_input_actions()
@@ -19,19 +18,15 @@ func _physics_process(delta: float) -> void:
 	var direction := global_transform.basis * local_direction
 	direction.y = 0.0
 	direction = direction.normalized()
-
 	if direction.length() > 0.05:
 		var target_angle := atan2(-direction.x, -direction.z)
 		rotation.y = lerp_angle(rotation.y, target_angle, TURN_SPEED * delta)
-
 	velocity.x = direction.x * WALK_SPEED
 	velocity.z = direction.z * WALK_SPEED
-
 	if not is_on_floor():
 		velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = JUMP_VELOCITY
-
 	move_and_slide()
 
 func _add_input_actions() -> void:
@@ -50,37 +45,89 @@ func _add_key_action(action_name: String, keycode: Key) -> void:
 		InputMap.action_add_event(action_name, event)
 
 func _create_character() -> void:
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.42
-	capsule.height = 1.8
-	visual = MeshInstance3D.new()
-	visual.mesh = capsule
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.20, 0.42, 0.78)
-	skin.roughness = 0.8
-	visual.material_override = skin
-	visual.position.y = 0.9
-	add_child(visual)
+	var config := ConfigFile.new()
+	config.load("user://dream_city_character.cfg")
+	var skin_palette := [Color("#f4d0ad"), Color("#d9a77d"), Color("#b97952"), Color("#875536"), Color("#593923")]
+	var hair_palette := [Color("#2b211b"), Color("#6a4027"), Color("#d5b16b"), Color("#242b35"), Color("#8a3434")]
+	var outfit_palette := [Color("#2764a5"), Color("#27836c"), Color("#9b4e9a"), Color("#c36a32"), Color("#343d50"), Color("#e0e0df")]
+	var skin_index: int = clampi(config.get_value("character", "skin", 1), 0, skin_palette.size() - 1)
+	var hair_color_index: int = clampi(config.get_value("character", "hair_color", 0), 0, hair_palette.size() - 1)
+	var outfit_index: int = clampi(config.get_value("character", "outfit", 0), 0, outfit_palette.size() - 1)
+	var hair_style: int = clampi(config.get_value("character", "hair", 0), 0, 2)
+	var skin_mat := _material(skin_palette[skin_index])
+	var hair_mat := _material(hair_palette[hair_color_index])
+	var outfit_mat := _material(outfit_palette[outfit_index])
+	var pants_mat := _material(Color("#273244"))
+	visual_root = Node3D.new()
+	visual_root.name = "CharacterVisual"
+	add_child(visual_root)
+
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.38
+	torso.height = 1.05
+	_add_part(torso, Vector3(0, 1.05, 0), outfit_mat)
+	var head := SphereMesh.new()
+	head.radius = 0.31
+	head.height = 0.62
+	_add_part(head, Vector3(0, 1.88, 0), skin_mat)
+	var hair := SphereMesh.new()
+	hair.radius = 0.34
+	hair.height = 0.35
+	_add_part(hair, Vector3(0, 2.08, 0), hair_mat, Vector3(1.0, 0.72, 1.0))
+	if hair_style == 1:
+		for i in range(5):
+			var curl := SphereMesh.new()
+			curl.radius = 0.12
+			curl.height = 0.15
+			var angle := float(i) * TAU / 5.0
+			_add_part(curl, Vector3(cos(angle) * 0.25, 2.12, sin(angle) * 0.18), hair_mat)
+	elif hair_style == 2:
+		var side_hair := CapsuleMesh.new()
+		side_hair.radius = 0.10
+		side_hair.height = 0.62
+		_add_part(side_hair, Vector3(-0.25, 1.78, 0), hair_mat)
+		_add_part(side_hair, Vector3(0.25, 1.78, 0), hair_mat)
+	for side in [-1.0, 1.0]:
+		var arm := CapsuleMesh.new()
+		arm.radius = 0.12
+		arm.height = 0.72
+		_add_part(arm, Vector3(side * 0.48, 1.05, 0), skin_mat)
+		var leg := CapsuleMesh.new()
+		leg.radius = 0.15
+		leg.height = 0.82
+		_add_part(leg, Vector3(side * 0.18, 0.38, 0), pants_mat)
 
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.42
-	shape.height = 1.8
+	shape.radius = 0.34
+	shape.height = 1.9
 	collision.shape = shape
-	collision.position.y = 0.9
+	collision.position.y = 0.95
 	add_child(collision)
+
+func _add_part(mesh: Mesh, pos: Vector3, mat: Material, scale_value: Vector3 = Vector3.ONE) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = pos
+	part.scale = scale_value
+	part.material_override = mat
+	visual_root.add_child(part)
+
+func _material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.8
+	return mat
 
 func _create_camera() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.position = Vector3(0, 1.55, 0)
 	camera_pivot.rotation_degrees.x = -12.0
 	add_child(camera_pivot)
-
 	var spring := SpringArm3D.new()
 	spring.spring_length = 6.0
 	spring.margin = 0.2
 	camera_pivot.add_child(spring)
-
 	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 72.0
