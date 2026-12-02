@@ -240,6 +240,21 @@ func _add_building(pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	for side in [-1.0, 1.0]:
 		_add_detail_box(body, Vector3(side * (dimensions.x * 0.5 - 0.16), 0, front_z - 0.04), Vector3(0.18, dimensions.y, 0.18), city_materials["trim"])
 
+	# Entrance, sign band and shallow balconies give each block a recognizable street facade.
+	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 0.58, front_z - 0.16), Vector3(1.35, 1.12, 0.12), city_materials["roof"])
+	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 1.15, front_z - 0.24), Vector3(1.55, 0.10, 0.22), city_materials["accent"])
+	_add_detail_box(body, Vector3(0, -dimensions.y * 0.5 + 2.95, front_z - 0.22), Vector3(dimensions.x * 0.72, 0.42, 0.20), city_materials["sign"])
+	if dimensions.y > 8.0:
+		for floor_index in range(1, floors):
+			if floor_index % 2 == 0:
+				var balcony_y := -dimensions.y * 0.5 + 2.0 + float(floor_index) * 3.0 - 0.92
+				for column in range(columns):
+					var balcony_x := (float(column) - float(columns - 1) * 0.5) * (dimensions.x / float(columns))
+					_add_detail_box(body, Vector3(balcony_x, balcony_y, front_z - 0.34), Vector3(1.85, 0.10, 0.58), city_materials["roof"])
+					_add_detail_box(body, Vector3(balcony_x, balcony_y + 0.34, front_z - 0.57), Vector3(1.85, 0.055, 0.055), city_materials["trim"])
+					for rail_side in [-1.0, 1.0]:
+						_add_detail_box(body, Vector3(balcony_x + rail_side * 0.88, balcony_y + 0.17, front_z - 0.57), Vector3(0.055, 0.34, 0.055), city_materials["trim"])
+
 func _add_detail_box(parent: Node3D, pos: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var detail := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
