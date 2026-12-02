@@ -70,7 +70,7 @@ func _build_menu() -> void:
 	column.add_child(spacer)
 
 	_add_mode_button(column, "بازی آفلاین", "یک‌نفره با شهروندان و NPCها", "offline", Color("#187c70"))
-	_add_mode_button(column, "بازی محلی", "ورود به سرور محلی ساخته‌شده در برنامه مدیریت سرور", "local", Color("#286ca8"))
+	_add_mode_button(column, "بازی محلی", "ساخت اتاق محلی، بارگذاری سیو و بازی با دوستان", "local", Color("#286ca8"))
 	_add_mode_button(column, "بازی آنلاین", "ورود به سرور و بازی با دیگر بازیکنان", "online", Color("#7652a8"))
 
 	var note := Label.new()
@@ -196,6 +196,8 @@ func _build_local_server_screen() -> void:
 	save_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for save_name in _get_local_save_names():
 		save_option.add_item(save_name)
+	if save_option.item_count > 0:
+		save_option.select(0)
 	save_row.add_child(save_option)
 	var new_save := LineEdit.new()
 	new_save.placeholder_text = "نام سیو جدید (اختیاری)"
