@@ -7,11 +7,13 @@ const MODE_MENU_SCRIPT = preload("res://scripts/mode_menu.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save_manager.gd")
 const NPC_SCRIPT = preload("res://scripts/ambient_npc.gd")
 const MULTIPLAYER_SCRIPT = preload("res://scripts/multiplayer_client.gd")
+const REMOTE_PLAYER_SCRIPT = preload("res://scripts/remote_avatar.gd")
 
 var rng := RandomNumberGenerator.new()
 var city_materials: Dictionary = {}
 var multiplayer_client: Node
 var network_mode := false
+var remote_players: Dictionary = {}
 
 func _ready() -> void:
 	var menu := CanvasLayer.new()
@@ -617,14 +619,56 @@ func _on_room_joined(data: Dictionary) -> void:
 	if use_npcs:
 		_create_pedestrians()
 	_create_player()
+	var players: Array = room.get("players", [])
+	for player_data in players:
+		if player_data is Dictionary:
+			_spawn_remote_player(player_data)
 	_create_hud()
 	_create_character_creator()
 
+func _position_from_network(value: Variant) -> Vector3:
+	if value is Vector3:
+		return value
+	if value is Dictionary:
+		return Vector3(float(value.get("x", 0.0)), float(value.get("y", 1.0)), float(value.get("z", 0.0)))
+	return Vector3(0, 1, 0)
+
+func _spawn_remote_player(player_data: Dictionary) -> void:
+	var player_id := str(player_data.get("id", ""))
+	if player_id.is_empty() or multiplayer_client == null:
+		return
+	if player_id == str(multiplayer_client.get("local_player_id")):
+		return
+	var avatar: Node3D = remote_players.get(player_id)
+	if avatar == null or not is_instance_valid(avatar):
+		avatar = Node3D.new()
+		avatar.set_script(REMOTE_PLAYER_SCRIPT)
+		avatar.display_name = str(player_data.get("name", "Player"))
+		add_child(avatar)
+		remote_players[player_id] = avatar
+	avatar.set_network_position(_position_from_network(player_data.get("position", {})))
+
 func _on_server_message(data: Dictionary) -> void:
-	if data.get("type") == "room_settings":
-		var settings: Dictionary = data.get("settings", {})
-		var enabled := bool(settings.get("npcsEnabled", false))
-		for npc in get_tree().get_nodes_in_group("ambient_npcs"):
-			npc.queue_free()
-		if enabled:
-			_create_pedestrians()
+	match str(data.get("type", "")):
+		"player_joined":
+			var player_data: Variant = data.get("player", {})
+			if player_data is Dictionary:
+				_spawn_remote_player(player_data)
+		"player_position":
+			var player_id := str(data.get("playerId", ""))
+			var avatar: Node3D = remote_players.get(player_id)
+			if avatar != null and is_instance_valid(avatar):
+				avatar.set_network_position(_position_from_network(data.get("position", {})))
+		"player_left":
+			var player_id := str(data.get("playerId", ""))
+			var avatar: Node3D = remote_players.get(player_id)
+			if avatar != null and is_instance_valid(avatar):
+				avatar.queue_free()
+			remote_players.erase(player_id)
+		"room_settings":
+			var settings: Dictionary = data.get("settings", {})
+			var enabled := bool(settings.get("npcsEnabled", false))
+			for npc in get_tree().get_nodes_in_group("ambient_npcs"):
+				npc.queue_free()
+			if enabled:
+				_create_pedestrians()
