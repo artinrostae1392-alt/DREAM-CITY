@@ -38,6 +38,9 @@ func configure_and_start(options: Dictionary) -> void:
 		identity.save("user://dream_city_identity.cfg")
 	is_host = bool(options.get("create_room", false))
 	join_password = str(options.get("password", ""))
+	if is_host and str(options.get("visibility", "local")) != "local":
+		emit_signal("status_changed", "ساخت سرور آنلاین فقط از طریق برنامه DREAM CITY SERVER انجام می‌شود.")
+		return
 	if server_base.is_empty():
 		emit_signal("status_changed", "آدرس سرور وارد نشده است.")
 		return
