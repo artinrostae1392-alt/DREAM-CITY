@@ -36,6 +36,7 @@ func _on_mode_selected(mode: String, npcs_enabled: bool) -> void:
 		_create_pedestrians()
 	_create_player()
 	_create_hud()
+	_create_character_creator()
 
 func _create_pedestrians() -> void:
 	var routes := [
