@@ -25,6 +25,7 @@ var camera_dragging := false
 var camera_touch_index := -1
 var camera_pitch := deg_to_rad(-12.0)
 var save_clock := 0.0
+var network_clock := 0.0
 
 func _ready() -> void:
 	_add_input_actions()
@@ -39,6 +40,9 @@ func _physics_process(delta: float) -> void:
 	if save_clock >= 5.0:
 		save_clock = 0.0
 		_save_position()
+	network_clock += delta
+	if network_clock >= 0.12:
+		network_clock = 0.0
 		var network := get_parent().get_node_or_null("MultiplayerClient")
 		if network != null and network.has_method("send_position"):
 			network.send_position(global_position)
