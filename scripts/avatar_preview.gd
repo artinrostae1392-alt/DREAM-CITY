@@ -37,9 +37,14 @@ func apply_appearance(skin: Color, hair: Color, outfit: Color, hair_style: int, 
 		leg.radius = 0.15
 		leg.height = 0.82
 		_part(leg, Vector3(side * 0.18, 0.38, 0), pants_mat)
-		var shoe := BoxMesh.new()
-		shoe.size = Vector3(0.30, 0.17, 0.48)
-		_part(shoe, Vector3(side * 0.18, 0.10, -0.07), shoe_mat)
+		var shoe := SphereMesh.new()
+		shoe.radius = 0.24
+		shoe.height = 0.28
+		_part(shoe, Vector3(side * 0.18, 0.10, -0.12), shoe_mat, Vector3(0.72, 0.72, 1.28))
+		var sole := SphereMesh.new()
+		sole.radius = 0.235
+		sole.height = 0.12
+		_part(sole, Vector3(side * 0.18, 0.025, -0.12), dark_mat, Vector3(0.74, 0.48, 1.30))
 		var lace := BoxMesh.new()
 		lace.size = Vector3(0.16, 0.025, 0.10)
 		_part(lace, Vector3(side * 0.18, 0.19, -0.16), eye_white)
@@ -62,6 +67,15 @@ func apply_appearance(skin: Color, hair: Color, outfit: Color, hair_style: int, 
 		arm.radius = 0.12
 		arm.height = 0.72
 		_part(arm, Vector3(side * 0.48, 1.05, 0), skin_mat)
+		var hand := SphereMesh.new()
+		hand.radius = 0.11
+		hand.height = 0.19
+		_part(hand, Vector3(side * 0.48, 0.67, -0.01), skin_mat)
+		var cuff := CylinderMesh.new()
+		cuff.top_radius = 0.115
+		cuff.bottom_radius = 0.115
+		cuff.height = 0.10
+		_part(cuff, Vector3(side * 0.48, 0.77, 0), outfit_mat)
 
 	# Head and ears
 	var head := SphereMesh.new()
